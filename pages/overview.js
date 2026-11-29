@@ -7,7 +7,7 @@ import { collection, query, where, getDocs } from "firebase/firestore";
 // Function imports
 import euro from "@/functions/euro";
 import getPeriodRange, { shiftDate } from "@/functions/getPeriodRange";
-import { summarize } from "@/functions/ledger";
+import { summarize, toKasboekTsv } from "@/functions/ledger";
 // Hook imports
 import { useAuth } from "@/hooks/useAuth";
 // Component imports
@@ -45,6 +45,7 @@ const Overview = () => {
   const [previous, setPrevious] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
+  const [copied, setCopied] = useState(false);
   // Cache of fetched ranges so switching back and forth doesn't refetch.
   const cache = useRef(new Map());
 
@@ -113,12 +114,32 @@ const Overview = () => {
     setView("day");
   };
 
+  // Copies the month as tab-separated kasboek rows for pasting into Numbers.
+  const copyKasboek = async () => {
+    const tsv = toKasboekTsv(current.perDay, date.getFullYear(), date.getMonth());
+    await navigator.clipboard.writeText(tsv);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+  };
+
   const t = current?.totals;
   const p = previous?.totals;
 
   return (
     <div className="max-w-screen-lg mx-auto px-4 py-8 space-y-4">
-      <h1 className="font-bold text-2xl">Overzicht</h1>
+      <div className="flex items-center justify-between">
+        <h1 className="font-bold text-2xl">Overzicht</h1>
+        {user.admin && view === "month" && (
+          <button
+            type="button"
+            onClick={copyKasboek}
+            disabled={!current || loading}
+            className="px-3 py-1.5 rounded-md border text-sm font-medium hover:bg-gray-50 disabled:opacity-50"
+          >
+            {copied ? "Gekopieerd ✓" : "Kopieer voor Numbers"}
+          </button>
+        )}
+      </div>
 
       <PeriodControls
         view={view}

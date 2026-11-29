@@ -261,3 +261,37 @@ export const summarize = (rawOrders = [], rawTables = [], days = []) => {
     perDay,
   };
 };
+
+// Cents as a plain Dutch decimal for pasting into Numbers: 179330 -> "1793,30".
+const kasAmount = (cents = 0) => (cents / 100).toFixed(2).replace(".", ",");
+
+// Tab-separated cash book rows (date | type | debit | credit) for one month,
+// ready to paste into the Numbers kasboek. One block per calendar day, up to
+// `today` in the current month. `month` is 0-based. Days without omzet are
+// exported as a single "gesloten" row.
+export const toKasboekTsv = (perDay = [], year, month, today = new Date()) => {
+  const byDate = {};
+  perDay.forEach((day) => {
+    byDate[day.date] = day;
+  });
+  const daysInMonth = new Date(year, month + 1, 0).getDate();
+  const isCurrentMonth =
+    today.getFullYear() === year && today.getMonth() === month;
+  const lastDay = isCurrentMonth ? today.getDate() : daysInMonth;
+  const pad = (n) => String(n).padStart(2, "0");
+
+  const rows = [];
+  for (let d = 1; d <= lastDay; d++) {
+    const label = `${d}-${month + 1}-${year}`;
+    const day = byDate[`${pad(d)}-${pad(month + 1)}-${year}`];
+    const omzet = day ? (day.takeaway || 0) + (day.restaurant || 0) : 0;
+    if (!omzet) {
+      rows.push([label, "gesloten", kasAmount(0), kasAmount(0)]);
+      continue;
+    }
+    rows.push([label, "Online", kasAmount(0), kasAmount(day.online)]);
+    rows.push(["", "Omzet", kasAmount(omzet), kasAmount(0)]);
+    rows.push(["", "Pin", kasAmount(0), kasAmount(day.card)]);
+  }
+  return rows.map((r) => r.join("\t")).join("\n");
+};

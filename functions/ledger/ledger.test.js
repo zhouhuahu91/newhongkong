@@ -10,6 +10,7 @@ import {
   vatRows,
   paymentBucket,
   summarize,
+  toKasboekTsv,
 } from "./index";
 
 const storeFees = { deliveryFee: 250, plasticBagFee: 25, transactionFee: 30 };
@@ -263,5 +264,41 @@ describe("summarize", () => {
     const days = [{ date: "06-11-2026" }, { date: "05-11-2026" }];
     const d = summarize(orders, tables, days).perDay.map((x) => x.date);
     expect(d).toEqual(["06-11-2026", "05-11-2026", "04-11-2026"]);
+  });
+});
+
+describe("toKasboekTsv", () => {
+  const oct = (perDay) =>
+    toKasboekTsv(perDay, 2026, 9, new Date(2026, 10, 15)).split("\n");
+
+  it("exports the user's sample days in the Numbers layout", () => {
+    const rows = oct([
+      { date: "02-10-2026", takeaway: 179330, restaurant: 0, card: 81440, online: 86920 },
+      { date: "03-10-2026", takeaway: 100000, restaurant: 32680, card: 75670, online: 39610 },
+    ]);
+    expect(rows.slice(1, 7)).toEqual([
+      "2-10-2026\tOnline\t0,00\t869,20",
+      "\tOmzet\t1793,30\t0,00",
+      "\tPin\t0,00\t814,40",
+      "3-10-2026\tOnline\t0,00\t396,10",
+      "\tOmzet\t1326,80\t0,00",
+      "\tPin\t0,00\t756,70",
+    ]);
+  });
+
+  it("marks missing and zero-omzet days as gesloten", () => {
+    const rows = oct([{ date: "01-10-2026", takeaway: 0, restaurant: 0, card: 0, online: 0 }]);
+    expect(rows[0]).toBe("1-10-2026\tgesloten\t0,00\t0,00");
+    expect(rows[1]).toBe("2-10-2026\tgesloten\t0,00\t0,00");
+  });
+
+  it("covers every calendar day of a past month", () => {
+    expect(oct([])).toHaveLength(31);
+  });
+
+  it("stops at today in the current month", () => {
+    const rows = toKasboekTsv([], 2026, 10, new Date(2026, 10, 5)).split("\n");
+    expect(rows).toHaveLength(5);
+    expect(rows[4]).toBe("5-11-2026\tgesloten\t0,00\t0,00");
   });
 });
