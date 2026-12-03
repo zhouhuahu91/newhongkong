@@ -11,7 +11,7 @@ import LoadingIcon from "@/icons/LoadingIcon";
 import IconBtn from "@/components/IconBtn";
 import Modal from "@/components/Modal";
 // Function Imports
-import { summarize } from "@/functions/ledger";
+import { summarize, ordersOnDays } from "@/functions/ledger";
 import euro from "@/functions/euro";
 import {
   dailyReport,
@@ -26,6 +26,8 @@ const DailyReportModal = ({ date, printJobs, orders }) => {
   const [open, setOpen] = useState(false);
   const [snackbar, setSnackbar] = useState(false);
   const [tables, setTables] = useState([]);
+  // Orders paid on `date` but moved to another day (payment day).
+  const [paidHere, setPaidHere] = useState([]);
 
   // // This useEffect fetches all tables from firestore
   useEffect(() => {
@@ -39,14 +41,22 @@ const DailyReportModal = ({ date, printJobs, orders }) => {
       const raw = snapshot.docs.map((doc) => doc.data());
       setTables(raw);
     };
+    const fetchPaidHere = async () => {
+      const q = query(collection(db, "orders"), where("paidDate", "==", date));
+      const snapshot = await getDocs(q);
+      setPaidHere(snapshot.docs.map((doc) => ({ ...doc.data(), id: doc.id })));
+    };
     if (open) {
       fetchTables();
+      fetchPaidHere();
     }
   }, [open, date]);
 
   // summarize() keeps only countable orders and paid tables, then returns the
   // revenue, the cash/card/online/op rekening split and the VAT split per channel.
-  const summary = summarize(orders, tables);
+  // `orders` are the dashboard's orders for `date`; orders moved here but
+  // paid on another day drop out, prepaid orders moved away come back in.
+  const summary = summarize(ordersOnDays([orders, paidHere], [date]), tables);
   const revenue = summary.totals.takeaway;
   const revenueTables = summary.totals.restaurant;
   const markup = dailyReport(summary, date);

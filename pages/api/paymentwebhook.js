@@ -4,6 +4,7 @@ import Cors from "micro-cors";
 
 import sendMail from "@/functions/sendMail";
 import addTimeSlot from "@/functions/addTimeSlot";
+import getCurrentDate from "@/functions/getCurrentDate";
 
 import { db } from "@/firebase/admin";
 
@@ -67,6 +68,8 @@ const paymentWebhook = async (req, res) => {
           // If it exists update payment to true.
           await ref.update({
             paid: true,
+            // The day the money came in (the payment day used by reports).
+            paidDate: getCurrentDate(),
           });
 
           // Add the selected time to the the array & send email to user.

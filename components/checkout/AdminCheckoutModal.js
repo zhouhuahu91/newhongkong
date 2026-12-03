@@ -35,6 +35,8 @@ const AdminCheckoutModal = ({ open, setOpen }) => {
       remarks,
       paid,
       paymentMethodType,
+      // The day the money came in (the payment day used by reports).
+      paidDate: paid ? getCurrentDate() : null,
       paymentMethod: "in_person",
       time: getCurrentTime(getCurrentTimeInSeconds()),
       total: orderTotal(cartState, storeFees),

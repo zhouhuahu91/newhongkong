@@ -15,7 +15,7 @@ import euro from "@/functions/euro";
 import getDigitalTime from "@/functions/getDigitalTime";
 import getCurrentDate from "@/functions/getCurrentDate";
 import getCurrentTimeInSeconds from "@/functions/getCurrentTimeInSeconds";
-import { orderTotal } from "@/functions/ledger";
+import { orderTotal, usesPaidDate } from "@/functions/ledger";
 // Firebase imports
 import { db } from "@/firebase/firebase";
 import { doc, updateDoc } from "firebase/firestore";
@@ -250,6 +250,25 @@ const OrderModal = ({ open, setOpen, order, printerBusy }) => {
                 )}
               </span>
             </div>
+            {/* The payment day: the day this order counts in the reports. */}
+            {/* Moving the order (Datum) doesn't change it. Orders paid before */}
+            {/* paidDate existed fall back to the order day. */}
+            {usesPaidDate(order) && (
+              <div className="flex flex-col mt-2">
+                <span className="text-sm text-gray-500">Betaald op:</span>
+                <DatePicker
+                  className="appearance-none focus:outline-none red-focus-ring border w-full my-0.5 py-1 px-2 text-sm rounded-md"
+                  dateFormat="dd-MM-yyyy"
+                  calendarStartDay={1}
+                  selected={convertDate(order.paidDate || order.date)}
+                  maxDate={new Date()}
+                  onChange={(date) => {
+                    if (!date) return;
+                    updateDoc(ref, { paidDate: getCurrentDate(date) });
+                  }}
+                />
+              </div>
+            )}
             {order.delivery && (
               <div className="flex flex-col mt-2">
                 <span className="text-sm text-gray-500">Adres:</span>
@@ -285,6 +304,7 @@ const OrderModal = ({ open, setOpen, order, printerBusy }) => {
                     paid: true,
                     paymentMethod: "online",
                     paymentMethodType: "op rekening",
+                    paidDate: null,
                   });
                 }}
               >
@@ -321,6 +341,7 @@ const OrderModal = ({ open, setOpen, order, printerBusy }) => {
                     paid: false,
                     paymentMethod: "in_person",
                     paymentMethodType: null,
+                    paidDate: null,
                   });
                 }}
               >

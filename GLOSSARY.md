@@ -10,7 +10,11 @@ Domain terms used in the code. Keep names in code and conversation consistent wi
 
 **Open order**: an order that belongs in the dashboard's live queue and header count: not canceled, not completed, and not an online order whose payment is still pending (`isOpenOrder`).
 
-**Order day**: the day an order or table belongs to in reports, taken from its `date` field (`dd-mm-yyyy`). Moving an order on the dashboard changes this field. Not `createdAt`.
+**Order day**: the day an order or table is for, taken from its `date` field (`dd-mm-yyyy`). It decides which day's dashboard queue the order shows up in. Moving an order on the dashboard changes this field. Not `createdAt`.
+
+**Payment day**: the day the money for an order came in, stored as `paidDate` (`dd-mm-yyyy`). It is set when an order is marked paid, cleared when it is marked unpaid, and can be edited in the order modal ("Betaald op"). Moving an order never changes it.
+
+**Report day**: the day an order counts in every report (`reportDay`): the payment day for cash, card and online orders, otherwise the order day (op rekening, or orders from before `paidDate` existed). Tables always use their order day. See ADR-0001.
 
 **Op rekening**: pay on account. Staff mark an unpaid order this way from the order modal. In Firestore it is stored as `paymentMethod: "online"` + `paymentMethodType: "op rekening"`, but it is its own payment bucket and pays no transaction fee.
 

@@ -9,6 +9,9 @@ import {
   vatFromGross,
   vatRows,
   paymentBucket,
+  reportDay,
+  usesPaidDate,
+  ordersOnDays,
   summarize,
   toKasboekTsv,
 } from "./index";
@@ -264,6 +267,64 @@ describe("summarize", () => {
     const days = [{ date: "06-11-2026" }, { date: "05-11-2026" }];
     const d = summarize(orders, tables, days).perDay.map((x) => x.date);
     expect(d).toEqual(["06-11-2026", "05-11-2026", "04-11-2026"]);
+  });
+});
+
+describe("reportDay", () => {
+  it("uses the payment day for cash, card and online orders", () => {
+    const moved = { date: "05-12-2026", paidDate: "03-12-2026" };
+    expect(reportDay(order({ ...moved, paymentMethodType: "card" }))).toBe("03-12-2026");
+    expect(reportDay(order({ ...moved, paymentMethodType: "cash" }))).toBe("03-12-2026");
+    expect(
+      reportDay(order({ ...moved, paymentMethod: "online", paymentMethodType: "ideal" })),
+    ).toBe("03-12-2026");
+  });
+
+  it("uses the order day for op rekening and orders without paidDate", () => {
+    expect(
+      reportDay(
+        order({
+          date: "05-12-2026",
+          paidDate: "03-12-2026",
+          paymentMethod: "online",
+          paymentMethodType: "op rekening",
+        }),
+      ),
+    ).toBe("05-12-2026");
+    expect(reportDay(order({ date: "05-12-2026" }))).toBe("05-12-2026");
+  });
+
+  it("only offers the payment day for paid cash, card and online orders", () => {
+    expect(usesPaidDate(order({ paymentMethodType: "card" }))).toBe(true);
+    expect(usesPaidDate(order({ paid: false, paymentMethodType: null }))).toBe(false);
+    expect(
+      usesPaidDate(order({ paymentMethod: "online", paymentMethodType: "op rekening" })),
+    ).toBe(false);
+  });
+
+  it("ordersOnDays merges both loads and keeps orders by report day", () => {
+    const prepaid = order({
+      id: "a",
+      date: "05-12-2026",
+      paidDate: "03-12-2026",
+      paymentMethodType: "card",
+    });
+    const today = order({ id: "b", date: "03-12-2026" });
+    const byDate = [today];
+    const byPaidDate = [prepaid, today];
+    const ids = ordersOnDays([byDate, byPaidDate], ["03-12-2026"]).map((o) => o.id);
+    expect(ids).toEqual(["b", "a"]);
+    expect(ordersOnDays([[prepaid]], ["05-12-2026"])).toEqual([]);
+  });
+
+  it("summarize counts a moved prepaid pin order on the day it was paid", () => {
+    const prepaid = withTotal(
+      order({ date: "05-12-2026", paidDate: "03-12-2026", paymentMethodType: "card" }),
+    );
+    const perDay = summarize([prepaid]).perDay;
+    expect(perDay).toHaveLength(1);
+    expect(perDay[0].date).toBe("03-12-2026");
+    expect(perDay[0].card).toBe(prepaid.total);
   });
 });
 

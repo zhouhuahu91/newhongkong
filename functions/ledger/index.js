@@ -139,6 +139,33 @@ export const paymentBucket = (doc) => {
   return null;
 };
 
+// Report day of an order: the day it counts in every report ("dd-mm-yyyy").
+// Cash, card and online orders count on the day the money came in (`paidDate`),
+// so a prepaid order moved to a later day stays on the day it was paid.
+// Op rekening and orders without `paidDate` (from before it existed) count on
+// their order day (`date`).
+const PAID_DATE_BUCKETS = ["cash", "card", "online"];
+export const reportDay = (order) =>
+  order.paidDate && PAID_DATE_BUCKETS.includes(paymentBucket(order))
+    ? order.paidDate
+    : order.date;
+
+// Orders that belong to one of `dates` ("dd-mm-yyyy"[]). Reports load orders
+// twice, by `date` and by `paidDate`, because a moved prepaid order belongs to
+// its payment day. This merges those lists (docs need an `id`), drops
+// duplicates and keeps the orders whose report day is in `dates`.
+export const ordersOnDays = (lists = [], dates = []) => {
+  const wanted = new Set(dates);
+  const byId = new Map();
+  lists.flat().forEach((order) => byId.set(order.id, order));
+  return [...byId.values()].filter((order) => wanted.has(reportDay(order)));
+};
+
+// Whether the payment day (`paidDate`) applies to this order. The order modal
+// shows the editable "Betaald op" field for these orders.
+export const usesPaidDate = (order) =>
+  order.paid === true && PAID_DATE_BUCKETS.includes(paymentBucket(order));
+
 // ─── Summary for reports ─────────────────────────────────────────────────────
 
 const emptyBucket = () => ({
@@ -181,7 +208,7 @@ const sortKey = (date = "") => date.split("-").reverse().join("-");
 
 // Summary of a set of orders and tables (raw Firestore docs).
 // Only countable orders and tables are included; callers don't filter.
-// Days are grouped by the `date` field (the order day).
+// Orders are grouped by their report day (`reportDay`), tables by `date`.
 // `days` (optional, from getPeriodRange) fills in days without revenue.
 //
 // Returns:
@@ -218,7 +245,7 @@ export const summarize = (rawOrders = [], rawTables = [], days = []) => {
   orders.forEach((order) => {
     addOrder(totals, order);
     addOrder(takeaway, order);
-    addOrder(bucketFor(order.date), order);
+    addOrder(bucketFor(reportDay(order)), order);
     mergeRates(vatTakeaway, vatByRate(order));
     if (paymentBucket(order) === "online") {
       const type = `${order.paymentMethodType}`;

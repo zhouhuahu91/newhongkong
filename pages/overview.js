@@ -7,7 +7,7 @@ import { collection, query, where, getDocs } from "firebase/firestore";
 // Function imports
 import euro from "@/functions/euro";
 import getPeriodRange, { shiftDate } from "@/functions/getPeriodRange";
-import { summarize, toKasboekTsv } from "@/functions/ledger";
+import { summarize, toKasboekTsv, ordersOnDays } from "@/functions/ledger";
 // Hook imports
 import { useAuth } from "@/hooks/useAuth";
 // Component imports
@@ -21,21 +21,33 @@ import DailyTable from "@/components/overview/DailyTable";
 // Firestore SDK 9.8 allows at most 10 values in an "in" query.
 const IN_LIMIT = 10;
 
-// Fetches docs by their `date` field ("dd-mm-yyyy"), the day an order or
-// table belongs to. Not by `createdAt`: when staff move an order to another
-// day in the dashboard only `date` changes, so querying on `createdAt` would
-// still count the order on the day it was placed.
-const fetchCollection = async (name, dates) => {
+// Fetches docs whose `field` ("dd-mm-yyyy") is one of `dates`. Not by
+// `createdAt`: when staff move an order to another day in the dashboard only
+// `date` changes, so querying on `createdAt` would still count the order on
+// the day it was placed.
+const fetchCollection = async (name, dates, field = "date") => {
   const chunks = [];
   for (let i = 0; i < dates.length; i += IN_LIMIT) {
     chunks.push(dates.slice(i, i + IN_LIMIT));
   }
   const snapshots = await Promise.all(
     chunks.map((chunk) =>
-      getDocs(query(collection(db, name), where("date", "in", chunk))),
+      getDocs(query(collection(db, name), where(field, "in", chunk))),
     ),
   );
-  return snapshots.flatMap((snapshot) => snapshot.docs.map((doc) => doc.data()));
+  return snapshots.flatMap((snapshot) =>
+    snapshot.docs.map((doc) => ({ ...doc.data(), id: doc.id })),
+  );
+};
+
+// Orders that count on `dates`: loaded by order day and by payment day
+// (a prepaid order moved to a later day counts on the day it was paid).
+const fetchOrders = async (dates) => {
+  const [byDate, byPaidDate] = await Promise.all([
+    fetchCollection("orders", dates, "date"),
+    fetchCollection("orders", dates, "paidDate"),
+  ]);
+  return ordersOnDays([byDate, byPaidDate], dates);
 };
 
 const Overview = () => {
@@ -64,7 +76,7 @@ const Overview = () => {
       if (cache.current.has(key)) return cache.current.get(key);
       const dates = days.map((d) => d.date);
       const [orders, tables] = await Promise.all([
-        fetchCollection("orders", dates),
+        fetchOrders(dates),
         fetchCollection("tables", dates),
       ]);
       const result = { orders, tables };

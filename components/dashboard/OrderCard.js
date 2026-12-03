@@ -14,6 +14,8 @@ import usePath from "@/hooks/usePath";
 import euro from "@/functions/euro";
 import getDigitalTime from "@/functions/getDigitalTime";
 import getCurrentTimeInSeconds from "@/functions/getCurrentTimeInSeconds";
+import getCurrentDate from "@/functions/getCurrentDate";
+import { usesPaidDate } from "@/functions/ledger";
 
 // Component imports
 import OrderModal from "@/components/dashboard/OrderModal";
@@ -378,6 +380,8 @@ const OrderCard = ({
                           // set payment method back to null
                           paymentMethodType: order.paid ? null : "cash",
                           paid: !order.paid,
+                          // The day the money came in; cleared when unpaid.
+                          paidDate: order.paid ? null : getCurrentDate(),
                         });
                       }}
                     >
@@ -420,6 +424,8 @@ const OrderCard = ({
                             // set payment method back to null
                             paymentMethodType: order.paid ? null : "card",
                             paid: !order.paid,
+                            // The day the money came in; cleared when unpaid.
+                            paidDate: order.paid ? null : getCurrentDate(),
                           });
                         }}
                       >
@@ -446,6 +452,16 @@ const OrderCard = ({
               )}
             </div>
           </div>
+          {/* Paid on another day than the order day (e.g. prepaid in the store): */}
+          {/* the order counts in that day's report, not in this day's. */}
+          {usesPaidDate(order) &&
+            order.paidDate &&
+            order.paidDate !== order.date && (
+              <div className="text-sm font-medium text-amber-700 mt-1">
+                Betaald op {order.paidDate.slice(0, 5)}: telt in het rapport van
+                die dag
+              </div>
+            )}
           {order.remarks && (
             <div className="text-sm font-medium text-main uppercase mt-1">
               {order.remarks}

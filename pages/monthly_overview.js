@@ -6,7 +6,8 @@ import { db } from "@/firebase/firebase";
 import { collection, query, where, getDocs } from "firebase/firestore";
 // Function imports
 import euro from "@/functions/euro";
-import { summarize } from "@/functions/ledger";
+import { summarize, ordersOnDays } from "@/functions/ledger";
+import getCurrentDate from "@/functions/getCurrentDate";
 // Hook imports
 import { useAuth } from "@/hooks/useAuth";
 // Component imports
@@ -48,17 +49,37 @@ const MonthlyOverview = () => {
   const thStyling = "p-4 text-center font-medium";
 
   const fetchOrders = async () => {
-    // We subscribe to all the documents of the selected month.
-    const q = query(
+    // Every day of the selected month as "dd-mm-yyyy".
+    const daysInMonth = new Date(y, m + 1, 0).getDate();
+    const dates = Array.from({ length: daysInMonth }, (_, i) =>
+      getCurrentDate(new Date(y, m, i + 1)),
+    );
+    // All orders created in the selected month...
+    const byCreatedAt = query(
       collection(db, "orders"),
       where("createdAt", ">", firstDay),
       where("createdAt", "<", lastDay),
     );
-
-    const snapshot = await getDocs(q);
-    const raw = snapshot.docs.map((doc) => doc.data());
-    // Raw order docs; summarize() filters countable orders and splits the payments.
-    setDailyData(raw);
+    // ...plus orders paid in this month but moved to another month (payment
+    // day). Firestore allows at most 10 values in an "in" query.
+    const byPaidDate = [];
+    for (let i = 0; i < dates.length; i += 10) {
+      byPaidDate.push(
+        query(
+          collection(db, "orders"),
+          where("paidDate", "in", dates.slice(i, i + 10)),
+        ),
+      );
+    }
+    const snapshots = await Promise.all(
+      [byCreatedAt, ...byPaidDate].map((q) => getDocs(q)),
+    );
+    const lists = snapshots.map((snapshot) =>
+      snapshot.docs.map((doc) => ({ ...doc.data(), id: doc.id })),
+    );
+    // Keep only orders whose report day is in this month; summarize() then
+    // filters countable orders and splits the payments.
+    setDailyData(ordersOnDays(lists, dates));
   };
 
   const fetchTables = async () => {
@@ -86,7 +107,7 @@ const MonthlyOverview = () => {
   useEffect(() => {
     if (dailyData === null || tableData === null) return;
     // summarize() keeps countable orders and paid tables, groups them per day
-    // (by the order's date field) and splits cash / pin / online / op rekening.
+    // (by the order's report day) and splits cash / pin / online / op rekening.
     const summary = summarize(dailyData, tableData);
     setCombined(
       summary.perDay.map((day) => ({
