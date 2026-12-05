@@ -15,7 +15,7 @@ import euro from "@/functions/euro";
 import getDigitalTime from "@/functions/getDigitalTime";
 import getCurrentDate from "@/functions/getCurrentDate";
 import getCurrentTimeInSeconds from "@/functions/getCurrentTimeInSeconds";
-import { orderTotal, usesPaidDate } from "@/functions/ledger";
+import { orderTotal, usesPaidDate, splitParts } from "@/functions/ledger";
 // Firebase imports
 import { db } from "@/firebase/firebase";
 import { doc, updateDoc } from "firebase/firestore";
@@ -29,6 +29,11 @@ const OrderModal = ({ open, setOpen, order, printerBusy }) => {
   const [tel, setTel] = useState(order.tel);
   const [tip, setTip] = useState(order.tip);
   const [formattedTip, setFormattedTip] = useState(euro(order.tip));
+  // Cash part of a split payment (part cash, the rest by pin), in cents.
+  const [cashAmount, setCashAmount] = useState(order.cashAmount || 0);
+  const [formattedCash, setFormattedCash] = useState(
+    euro(order.cashAmount || 0),
+  );
 
   // Reference to the order in firestire
   const ref = doc(db, `orders/${order.id}`);
@@ -53,7 +58,21 @@ const OrderModal = ({ open, setOpen, order, printerBusy }) => {
     return Date.UTC(Number(year), Number(month) - 1, Number(day));
   };
 
-  console.log(new Date(order.createdAt));
+  // Split payment is only offered for pick-up orders paid in the store.
+  // Delivery orders are always paid in full (cash) at the door.
+  const isSplit = order.paid && order.paymentMethodType === "split";
+  const canSplit =
+    order.paymentMethod === "in_person" &&
+    !order.delivery &&
+    !order.canceled &&
+    (order.paid === false || isSplit);
+  const validCash = cashAmount > 0 && cashAmount < order.total;
+  const pinAmount = splitParts({ ...order, cashAmount }).card;
+
+  const resetCash = () => {
+    setCashAmount(order.cashAmount || 0);
+    setFormattedCash(euro(order.cashAmount || 0));
+  };
 
   return (
     <Modal
@@ -291,6 +310,78 @@ const OrderModal = ({ open, setOpen, order, printerBusy }) => {
               </div>
             </div>
           </div>
+          {/* ***** SPLIT PAYMENT: part cash, the rest by pin ***** */}
+          {canSplit && (
+            <div className="m-2">
+              <p className="text-sm mb-2 mx-1">
+                {isSplit
+                  ? "De klant heeft deels contant en deels met pin betaald."
+                  : "Betaalt de klant deels contant en de rest met pin? Vul het contante bedrag in."}
+              </p>
+              <div className="bg-white p-3 border rounded-md text-sm tabular-nums space-y-1">
+                <div className="flex justify-between items-center">
+                  <label htmlFor="cashAmount">Contant</label>
+                  <input
+                    id="cashAmount"
+                    value={formattedCash}
+                    onChange={(e) => {
+                      const value = e.target.value.replace(/\D/g, "");
+                      const number = value === "" ? 0 : parseInt(value, 10);
+                      setFormattedCash(euro(number));
+                      setCashAmount(number);
+                    }}
+                    onBlur={() => {
+                      // A paid split order saves a changed amount right away.
+                      if (!isSplit) return;
+                      if (!validCash) return resetCash();
+                      if (cashAmount !== order.cashAmount) {
+                        updateDoc(ref, { cashAmount });
+                      }
+                    }}
+                    className="text-right appearance-none border rounded-md py-1 px-2 w-28 focus:outline-none red-focus-ring"
+                  />
+                </div>
+                <div className="flex justify-between">
+                  <span>Pin</span>
+                  <span className={validCash ? "" : "text-gray-400"}>
+                    {euro(validCash ? pinAmount : 0)}
+                  </span>
+                </div>
+              </div>
+              {isSplit ? (
+                <button
+                  className="button w-full border text-sm hover:shadow-lg bg-white mt-2"
+                  onClick={() => {
+                    updateDoc(ref, {
+                      paid: false,
+                      paymentMethodType: null,
+                      cashAmount: null,
+                      paidDate: null,
+                    });
+                    setCashAmount(0);
+                    setFormattedCash(euro(0));
+                  }}
+                >
+                  Zet op niet betaald
+                </button>
+              ) : (
+                <button
+                  disabled={!validCash}
+                  className="button w-full border text-sm hover:shadow-lg bg-white mt-2 disabled:opacity-50 disabled:hover:shadow-none"
+                  onClick={() => {
+                    updateDoc(ref, {
+                      paid: true,
+                      paymentMethodType: "split",
+                      cashAmount,
+                      paidDate: getCurrentDate(),
+                    });
+                  }}
+                >
+                  Betaald: contant + pin
+                </button>
+              )}
+            </div>
+          )}
           {order.paid === false && (
             <div className="m-2">
               <p className="text-sm mb-2 mx-1">
