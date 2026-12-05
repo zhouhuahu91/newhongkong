@@ -21,7 +21,7 @@ import getCurrentDate from "@/functions/getCurrentDate";
 
 const DeleteTimeSlotModal = () => {
   const [open, setOpen] = useState(false);
-  const timeSlots = useTimePicker();
+  const { options: timeSlots, takenSlots } = useTimePicker({ showAll: true });
   const t = useI18n();
   const { cartState, dispatch } = useCart();
   const { delivery } = cartState;
@@ -122,9 +122,15 @@ const DeleteTimeSlotModal = () => {
           </div>
           <div className={`grid gap-2 grid-cols-2 h-full max-h-40`}>
             {timeSlots.map((timeSlot) => {
+              // A slot is full (unavailable for customers) at 2 or more.
+              const full = (takenSlots[timeSlot] || 0) >= 2;
               return (
                 <button
-                  className={`border p-1 rounded bg-white shadow-sm text-base font-normal`}
+                  className={`border p-1 rounded shadow-sm text-base font-normal ${
+                    full
+                      ? "bg-neutral-200 text-gray-400 line-through"
+                      : "bg-white"
+                  }`}
                   key={timeSlot}
                   type="button"
                   onClick={async () => {
@@ -139,13 +145,21 @@ const DeleteTimeSlotModal = () => {
 
                       const snapshot = await getDoc(ref);
                       if (snapshot.exists()) {
-                        existingSlots = snapshot.data().slots;
+                        existingSlots = snapshot.data().slots || [];
                       }
-                      // We set the time slot twice removing it from the option.
-                      // Max time slot per day is 2.
-                      await setDoc(ref, {
-                        slots: [...existingSlots, timeSlot, timeSlot],
-                      });
+                      const count = existingSlots.filter(
+                        (s) => s === timeSlot
+                      ).length;
+                      // Full slot: remove every copy (also from real orders) to free it.
+                      // Otherwise fill it up to 2 so it is blocked for customers.
+                      const slots =
+                        count >= 2
+                          ? existingSlots.filter((s) => s !== timeSlot)
+                          : [
+                              ...existingSlots,
+                              ...Array(2 - count).fill(timeSlot),
+                            ];
+                      await setDoc(ref, { slots }, { merge: true });
                     } catch (e) {
                       console.log(e);
                     }

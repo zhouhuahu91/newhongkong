@@ -11,7 +11,7 @@ import useI18n from "@/hooks/useI18n";
 import getDigitalTime from "@/functions/getDigitalTime";
 // Function imports
 
-const useTimePicker = () => {
+const useTimePicker = ({ showAll = false } = {}) => {
   const { cartState } = useCart(); // Returns state from cart.
   const {
     currentTimeInSeconds,
@@ -97,7 +97,7 @@ const useTimePicker = () => {
         // that's why we parseInt it.
         const hour = parseInt(i / 3600);
         // The remainder we devide by 60 to get the minutes.
-        const min = (i % 3600) / 60;
+        let min = (i % 3600) / 60;
         // We pass in the hour and the min to get the second parameter. See function for more details.
         const secondParam = addThirtyMinutes(hour, min);
         // If min is < 10 it is always "00" because 05 doesn't interval is every 15 min.
@@ -108,9 +108,10 @@ const useTimePicker = () => {
         // We check how many of these already exist in the takenSlots array.
         const currentCount = takenSlots[slot] || 0;
         // if there are more than 2 we continue
-        if (currentCount >= 2) continue;
+        // showAll (dashboard) keeps full slots so they can be freed again.
+        if (!showAll && currentCount >= 2) continue;
         // if there is 1 and the totalCartPrice > € 80,00 we also continue
-        if (totalCartPrice > 8000 && currentCount >= 1) continue;
+        if (!showAll && totalCartPrice > 8000 && currentCount >= 1) continue;
         // We push the first and second parameter to the temp array.
         temp.push(slot);
       }
@@ -167,9 +168,10 @@ const useTimePicker = () => {
         // We check how many of these already exist in the takenSlots array.
         const currentCount = takenSlots[slot] || 0;
         // if there are more than 2 we continue
-        if (currentCount >= 2) continue;
+        // showAll (dashboard) keeps full slots so they can be freed again.
+        if (!showAll && currentCount >= 2) continue;
         // if there is 1 and the totalCartPrice > € 80,00 we also continue
-        if (totalCartPrice > 8000 && currentCount >= 1) continue;
+        if (!showAll && totalCartPrice > 8000 && currentCount >= 1) continue;
         // Else we push the slot into temp that we later set as the options.
         temp.push(slot);
       }
@@ -226,9 +228,12 @@ const useTimePicker = () => {
     startTimeDelivery,
     endTimeDelivery,
     totalCartPrice,
+    showAll,
     currentTimeInSeconds, // This refreshes every 60 seconds this means this will render every 60 seconds minimum.
   ]);
 
+  // The dashboard (showAll) also needs the counts to know which slots are full.
+  if (showAll) return { options, takenSlots };
   return options; // We return all the options here
 };
 
