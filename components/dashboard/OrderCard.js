@@ -15,7 +15,7 @@ import euro from "@/functions/euro";
 import getDigitalTime from "@/functions/getDigitalTime";
 import getCurrentTimeInSeconds from "@/functions/getCurrentTimeInSeconds";
 import getCurrentDate from "@/functions/getCurrentDate";
-import { usesPaidDate } from "@/functions/ledger";
+import { usesPaidDate, splitParts } from "@/functions/ledger";
 
 // Component imports
 import OrderModal from "@/components/dashboard/OrderModal";
@@ -445,6 +445,35 @@ const OrderCard = ({
                     )}
 
                   {/* ***** END CARD ICON ***** */}
+
+                  {/* ***** SPLIT PAYMENT (part cash, rest by card) ***** */}
+                  {/* Clicking it marks the order as not paid again. */}
+                  {order.paid && order.paymentMethodType === "split" && (
+                    <button
+                      type="button"
+                      title="Markeer als niet betaald"
+                      className="flex items-center gap-1 text-xs text-green-800 rounded px-1 hover:bg-neutral-100"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        if (atDashboard) {
+                          setLastSelectedOrder(order);
+                        }
+                        document.activeElement.blur();
+                        updateDoc(doc(db, `orders/${order.id}`), {
+                          paymentMethodType: null,
+                          cashAmount: null,
+                          paid: false,
+                          paidDate: null,
+                        });
+                      }}
+                    >
+                      <CashIcon size="18" className="fill-green-700" />
+                      {euro(splitParts(order).cash)}
+                      <span>+</span>
+                      <CreditCardIcon size="18" className="fill-green-700" />
+                      {euro(splitParts(order).card)}
+                    </button>
+                  )}
                 </div>
               )}
               {/* ***** IF PAYMEND METHOD IS in_person ****** */}

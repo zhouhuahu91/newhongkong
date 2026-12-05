@@ -9,6 +9,7 @@ import {
   vatFromGross,
   vatRows,
   paymentBucket,
+  splitParts,
   reportDay,
   usesPaidDate,
   ordersOnDays,
@@ -325,6 +326,37 @@ describe("reportDay", () => {
     expect(perDay).toHaveLength(1);
     expect(perDay[0].date).toBe("03-12-2026");
     expect(perDay[0].card).toBe(prepaid.total);
+  });
+});
+
+describe("split payments", () => {
+  const split = withTotal(
+    order({ paymentMethodType: "split", cashAmount: 500, paidDate: "04-11-2026" }),
+  ); // 1800 total: 500 cash + 1300 card
+
+  it("buckets as split and divides into cash and card", () => {
+    expect(paymentBucket(split)).toBe("split");
+    expect(splitParts(split)).toEqual({ cash: 500, card: 1300 });
+  });
+
+  it("never counts more cash than the total", () => {
+    expect(splitParts({ ...split, cashAmount: 5000 })).toEqual({ cash: 1800, card: 0 });
+    expect(splitParts({ ...split, cashAmount: undefined })).toEqual({ cash: 0, card: 1800 });
+  });
+
+  it("adds the cash part to cash and the rest to card in reports", () => {
+    const { totals, payments, perDay } = summarize([split, withTotal(order())]);
+    expect(totals.cash).toBe(500 + 1800);
+    expect(totals.card).toBe(1300);
+    expect(totals.total).toBe(3600);
+    expect(payments.takeaway).toMatchObject({ cash: 2300, card: 1300 });
+    const day = perDay.find((d) => d.date === "04-11-2026");
+    expect(day).toMatchObject({ cash: 500, card: 1300 });
+  });
+
+  it("counts on the payment day like cash and card", () => {
+    expect(reportDay(split)).toBe("04-11-2026");
+    expect(usesPaidDate(split)).toBe(true);
   });
 });
 

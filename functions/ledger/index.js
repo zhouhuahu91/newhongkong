@@ -128,23 +128,44 @@ const mergeRates = (into, map) => {
 // ─── Payments ────────────────────────────────────────────────────────────────
 
 // Payment bucket of a paid order or table:
-// "cash" | "card" | "op_rekening" | "online", or null when unknown.
+// "cash" | "card" | "split" | "op_rekening" | "online", or null when unknown.
 // Online orders are always "online" even when Stripe says "card".
+// "split" is paid at the counter partly cash (`cashAmount`), rest by card.
 export const paymentBucket = (doc) => {
   if (doc.paymentMethod === "online") {
     return isOpRekening(doc) ? "op_rekening" : "online";
   }
   if (doc.paymentMethodType === "cash") return "cash";
   if (doc.paymentMethodType === "card") return "card";
+  if (doc.paymentMethodType === "split") return "split";
   return null;
 };
 
+// Cash and card part of a split payment, in cents. `total` defaults to the
+// stored order total. The cash part never exceeds the total.
+export const splitParts = (doc, total = doc.total || 0) => {
+  const cash = Math.min(Math.max(doc.cashAmount || 0, 0), total);
+  return { cash, card: total - cash };
+};
+
+// Adds `amount` paid with `pay` to a report bucket; a split adds to both
+// cash and card.
+const addPayment = (bucket, doc, pay, amount) => {
+  if (pay === "split") {
+    const { cash, card } = splitParts(doc, amount);
+    bucket.cash += cash;
+    bucket.card += card;
+  } else if (pay) {
+    bucket[pay] += amount;
+  }
+};
+
 // Report day of an order: the day it counts in every report ("dd-mm-yyyy").
-// Cash, card and online orders count on the day the money came in (`paidDate`),
+// Cash, card, split and online orders count on the day the money came in (`paidDate`),
 // so a prepaid order moved to a later day stays on the day it was paid.
 // Op rekening and orders without `paidDate` (from before it existed) count on
 // their order day (`date`).
-const PAID_DATE_BUCKETS = ["cash", "card", "online"];
+const PAID_DATE_BUCKETS = ["cash", "card", "split", "online"];
 export const reportDay = (order) =>
   order.paidDate && PAID_DATE_BUCKETS.includes(paymentBucket(order))
     ? order.paidDate
@@ -191,16 +212,14 @@ const addOrder = (bucket, order) => {
     bucket.delivery += 1;
     bucket.deliveryTips += order.tip || 0;
   }
-  const pay = paymentBucket(order);
-  if (pay) bucket[pay] += total;
+  addPayment(bucket, order, paymentBucket(order), total);
 };
 
 const addTable = (bucket, table, total) => {
   bucket.restaurant += total;
   bucket.total += total;
   bucket.tables += 1;
-  const pay = paymentBucket(table);
-  if (pay) bucket[pay] += total;
+  addPayment(bucket, table, paymentBucket(table), total);
 };
 
 // "dd-mm-yyyy" → "yyyy-mm-dd" so days sort in calendar order.

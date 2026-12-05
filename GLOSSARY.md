@@ -18,7 +18,7 @@ Domain terms used in the code. Keep names in code and conversation consistent wi
 
 **Op rekening**: pay on account. Staff mark an unpaid order this way from the order modal. In Firestore it is stored as `paymentMethod: "online"` + `paymentMethodType: "op rekening"`, but it is its own payment bucket and pays no transaction fee.
 
-**Payment bucket**: how a paid order or table was paid, as used by every report (`paymentBucket`): `cash`, `card` (pin in the store), `online` (Stripe: iDEAL, cards, Apple Pay, …) or `op_rekening`.
+**Payment bucket**: how a paid order or table was paid, as used by every report (`paymentBucket`): `cash`, `card` (pin in the store), `split` (in the store, partly cash: `cashAmount` counts as cash, the rest as card), `online` (Stripe: iDEAL, cards, Apple Pay, …) or `op_rekening`.
 
 **Take-away / Restaurant**: the two channels in reports. Take-away = `orders` (pick-up and delivery); Restaurant = `tables` (dine-in POS).
 

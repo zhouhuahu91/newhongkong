@@ -28,6 +28,7 @@ const Modal = ({ toggle, children, close, className }) => {
       {toggle && (
         <FocusTrap>
           <motion.div
+            data-modal-overlay
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
