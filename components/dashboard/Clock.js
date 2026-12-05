@@ -19,7 +19,7 @@ const Clock = () => {
     return () => clearInterval(interval);
   }, []);
   return (
-    <h1 className="hidden sm:block text-3xl font-semibold font-mono">{time}</h1>
+    <h1 className="hidden sm:block text-2xl font-semibold tabular-nums">{time}</h1>
   );
 };
 

@@ -20,7 +20,7 @@ import ForkAndSpoonIcon from "@/icons/ForkAndSpoonIcon";
 // Hook imports
 import useWindowSize from "@/hooks/useWindowSize";
 
-const TablesModal = ({ date, setDate, atHomePage }) => {
+const TablesModal = ({ date, setDate, atHomePage, plain }) => {
   const [open, setOpen] = useState(false);
   const [tables, setTables] = useState([]);
   const { width } = useWindowSize();
@@ -124,7 +124,9 @@ const TablesModal = ({ date, setDate, atHomePage }) => {
   return (
     <>
       <IconBtn
-        className="mx-2"
+        className={plain ? "" : "mx-2"}
+        plain={plain}
+        title={plain ? "Tafels" : undefined}
         onClick={() => {
           setOpen((prev) => !prev);
         }}

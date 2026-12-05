@@ -19,7 +19,7 @@ import { doc, getDoc, updateDoc } from "firebase/firestore";
 // Function imports
 import getDigitalTime from "@/functions/getDigitalTime";
 
-const StoreSettings = ({ date, printJobs, orders }) => {
+const StoreSettings = ({ date, printJobs, orders, plain }) => {
   const [open, setOpen] = useState(false);
   const [message, setMessage] = useState("");
   const [settings, setSettings] = useState([]);
@@ -70,7 +70,12 @@ const StoreSettings = ({ date, printJobs, orders }) => {
 
   return (
     <>
-      <IconBtn className="mx-2" onClick={() => setOpen(true)}>
+      <IconBtn
+        className={plain ? "" : "mx-2"}
+        plain={plain}
+        title={plain ? "Instellingen" : undefined}
+        onClick={() => setOpen(true)}
+      >
         <SettingsIcon />
       </IconBtn>
       <Modal
