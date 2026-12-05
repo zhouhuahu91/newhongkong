@@ -100,6 +100,13 @@ export default {
   understood: "Verstanden",
   popular: "Beliebt",
 
+  // Home page
+  home_tagline: "Chinesisch-indonesisches Restaurant · Noordwijkerhout",
+  home_open_until: (time) => `Heute geöffnet bis ${time}`,
+  home_opens_at: (time) => `Heute ab ${time} geöffnet · jetzt vorbestellen`,
+  home_closed: "Jetzt geschlossen",
+  home_view_menu: "Speisekarte ansehen",
+
   // Banner
   store_open_soon: (openingTime) => (
     <span className="font-normal">

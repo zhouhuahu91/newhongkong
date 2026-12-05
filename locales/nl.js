@@ -99,6 +99,13 @@ export default {
   understood: "Begrepen",
   popular: "Populair",
 
+  // Home page
+  home_tagline: "Chinees-Indisch restaurant · Noordwijkerhout",
+  home_open_until: (time) => `Vandaag geopend tot ${time}`,
+  home_opens_at: (time) => `Vandaag open vanaf ${time} · bestel alvast`,
+  home_closed: "Nu gesloten",
+  home_view_menu: "Bekijk menu",
+
   // Banner
   store_open_soon: (openingTime) => (
     <span className="font-normal">

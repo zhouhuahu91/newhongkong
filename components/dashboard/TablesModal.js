@@ -131,14 +131,16 @@ const TablesModal = ({ date, setDate, atHomePage, plain }) => {
           setOpen((prev) => !prev);
         }}
       >
+        {/* On the home page the icon is always white on the red background.
+            Elsewhere it is highlighted when there are unpaid tables. */}
         <ForkAndSpoonIcon
-          className={`${
-            tables.filter((x) => !x.paid).length > 0
-              ? atHomePage
-                ? "fill-white"
-                : "fill-main"
-              : ""
-          }`}
+          className={
+            atHomePage
+              ? "fill-white"
+              : tables.some((x) => !x.paid)
+                ? "fill-main"
+                : ""
+          }
         />
       </IconBtn>
       <Modal

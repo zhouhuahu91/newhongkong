@@ -130,7 +130,7 @@ const Header = () => {
               <div className="flex items-center">
                 <TablesModal
                   date={currentDate}
-                  atHomePage={true}
+                  atHomePage={atHome}
                   setCurrentDate={() => console.log("go to dashboard")}
                 />
               </div>

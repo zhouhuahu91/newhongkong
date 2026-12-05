@@ -99,6 +99,13 @@ export default {
   understood: "Understood",
   popular: "Popular",
 
+  // Home page
+  home_tagline: "Chinese-Indonesian restaurant · Noordwijkerhout",
+  home_open_until: (time) => `Open today until ${time}`,
+  home_opens_at: (time) => `Open today from ${time} · order ahead`,
+  home_closed: "Closed now",
+  home_view_menu: "View menu",
+
   // Banner
   store_open_soon: (openingTime) => (
     <span className="font-normal">
