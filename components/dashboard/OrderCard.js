@@ -60,6 +60,10 @@ const OrderCard = ({
     .filter((item) => kroepoek.includes(item.id))
     .map((item) => item.id);
 
+  // Order remarks or item remarks are shown in a strip at the bottom of the card.
+  const hasNotes =
+    order.remarks?.trim() || order.cart.some((item) => item.remarks);
+
   const destination = `${order.address.street}+${order.address.houseNumber}${
     order.address.addition ? `+${order.address.addition}` : ""
   }+${order.address.city}`;
@@ -147,9 +151,10 @@ const OrderCard = ({
         // We want the order to bounce if the order is at New and we haven't intereacted with it
         className={`border ${
           order.paid ? "bg-green-50" : "bg-red-50"
-        } rounded-xl col-span-12 sm:col-span-6 xl:col-span-4 space-y-1 overflow-hidden ${
+        } rounded-xl col-span-12 sm:col-span-6 xl:col-span-4 overflow-hidden ${
           order.id === lastSelectedOrder?.id
-            ? "selected border-main"
+            ? // Outer ring: the inset .selected shadow is covered by the notes strip.
+              "border-main ring-1 ring-main"
             : "hover:shadow"
         } ${
           // If the paymentMethod is online and not paid yet it means user is in paying process.
@@ -164,7 +169,8 @@ const OrderCard = ({
           setOpen(true);
         }}
       >
-        <div className="p-4">
+        {/* Less bottom padding when the notes strip follows. */}
+        <div className={`p-4 ${hasNotes ? "pb-2" : ""}`}>
           <div className="flex items-center space-x-3 justify-between">
             {/* ***** THIS PART SHOWS THE NAME AND DELETE ICON ***** */}
 
@@ -457,29 +463,28 @@ const OrderCard = ({
           {usesPaidDate(order) &&
             order.paidDate &&
             order.paidDate !== order.date && (
-              <div className="text-sm font-medium text-amber-700 mt-1">
-                Betaald op {order.paidDate.slice(0, 5)}: telt in het rapport van
+              <div className="text-xs text-gray-500 mt-1">
+                Betaald op {order.paidDate.slice(0, 5)} · telt in rapport van
                 die dag
               </div>
             )}
-          {order.remarks && (
-            <div className="text-sm font-medium text-main uppercase mt-1">
-              {order.remarks}
-            </div>
-          )}
-          {order.cart.map((item) => {
-            if (item.remarks) {
+        </div>
+        {/* Notes as an edge-to-edge footer strip: order remarks first, then item remarks. */}
+        {/* px-4 matches the card padding so the text lines up with the content above. */}
+        {hasNotes && (
+          <div className="border-t border-amber-200 bg-amber-50 px-4 py-2 text-sm text-amber-900 space-y-0.5">
+            {order.remarks?.trim() && <div>{order.remarks}</div>}
+            {order.cart.map((item) => {
+              if (!item.remarks) return null;
               return (
-                <div
-                  key={item.id}
-                  className="text-sm font-medium text-main uppercase mt-1"
-                >
-                  {item.name.nl}: {item.remarks}
+                <div key={item.id}>
+                  <span className="font-semibold">{item.name.nl}:</span>{" "}
+                  {item.remarks}
                 </div>
               );
-            }
-          })}
-        </div>
+            })}
+          </div>
+        )}
         {order.delivery && (
           <motion.div
             initial={{ height: 0 }}
