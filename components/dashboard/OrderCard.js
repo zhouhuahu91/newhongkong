@@ -529,7 +529,9 @@ const OrderCard = ({
             </div>
             {/* Paid on another day than the order day (e.g. prepaid in the store): */}
             {/* the order counts in that day's report, not in this day's. */}
-            {usesPaidDate(order) &&
+            {/* Not shown on the delivery page: it's of no use to the delivery staff. */}
+            {atDashboard &&
+              usesPaidDate(order) &&
               order.paidDate &&
               order.paidDate !== order.date && (
                 <div className="text-xs text-gray-500 mt-1">
