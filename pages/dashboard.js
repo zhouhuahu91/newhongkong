@@ -1,6 +1,7 @@
 // React imports
 import Head from "next/head";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
+import { LayoutGroup, AnimatePresence } from "framer-motion";
 // Hook imports
 import { useStoreInfo } from "@/hooks/useStoreInfo";
 import { useAuth } from "@/hooks/useAuth";
@@ -38,6 +39,10 @@ const Dashboard = () => {
   const { user } = useAuth();
   // We store all orders here
   const [orders, setOrders] = useState([]);
+  // IDs of orders we have already shown, and the IDs that arrived in the latest snapshot.
+  // Only the latter get an entrance animation.
+  const seenOrderIds = useRef(new Set());
+  const [newOrderIds, setNewOrderIds] = useState(new Set());
   // We need to keep score of the orders length to know when we play a new order sound.
   const [ordersLength, setOrdersLength] = useState(0);
   const openOrders = orders.filter(isOpenOrder).length;
@@ -57,6 +62,19 @@ const Dashboard = () => {
   const { jobs: printJobs } = usePrintQueue();
 
   const totalTips = summarize(orders).totals.deliveryTips;
+
+  // IDs of the orders shown in any column. A card that leaves one column but is still in
+  // this set has only moved, so it shouldn't fade out (OrderCard reads this on exit).
+  const visibleOrderIds = new Set(
+    orders
+      .filter((order) => {
+        if (!order.printed) return !order.canceled || showCanceledOrders;
+        if (!order.ready) return true;
+        if (!order.completed) return true;
+        return order.delivery ? showCompletedDelivery : showCompletedTakeAway;
+      })
+      .map((order) => order.id),
+  );
 
   // After 5 min we reset the current date to the current date.
   // Usefull because sometimes we look for a order in the past but forget to reset the date
@@ -124,6 +142,8 @@ const Dashboard = () => {
 
   useEffect(() => {
     const q = query(collection(db, "orders"), where("date", "==", date));
+    // The first snapshot (page load or date change) should not animate every card in.
+    let firstSnapshot = true;
     const unsubscribe = onSnapshot(q, (snapshot) => {
       const data = snapshot.docs.map((doc) => {
         return { ...doc.data(), id: doc.id };
@@ -149,6 +169,15 @@ const Dashboard = () => {
           : b.createdAt / 10000000000000;
         return x - y;
       });
+      const fresh = new Set();
+      data.forEach((order) => {
+        if (!seenOrderIds.current.has(order.id)) {
+          if (!firstSnapshot) fresh.add(order.id);
+          seenOrderIds.current.add(order.id);
+        }
+      });
+      firstSnapshot = false;
+      setNewOrderIds(fresh);
       setOrders([...sortedPickUpOrders, ...sortedDeliveryOrders]);
     });
 
@@ -185,161 +214,98 @@ const Dashboard = () => {
         orders={orders}
       />
       <div className="p-4 mt-4 select-none">
-        <div className="grid grid-cols-12">
-          {/* ***** START FIRST COLUMN ****** */}
+        <LayoutGroup>
+          <div className="grid grid-cols-12">
+            {/* ***** START FIRST COLUMN ****** */}
 
-          <div className="col-span-12 md:col-span-6 xl:col-span-3 flex flex-col px-2">
-            <div className="mb-4 border-b flex justify-center items-center gap-2">
-              <DeleteTimeSlotModal />
-              <IconBtn onClick={() => setNotifications((prev) => !prev)}>
-                <AlarmIcon
-                  className={`${notifications ? "" : "fill-main"}`}
-                  on={notifications}
+            <div className="col-span-12 md:col-span-6 xl:col-span-3 flex flex-col px-2">
+              <div className="mb-4 border-b flex justify-center items-center gap-2">
+                <DeleteTimeSlotModal />
+                <IconBtn onClick={() => setNotifications((prev) => !prev)}>
+                  <AlarmIcon
+                    className={`${notifications ? "" : "fill-main"}`}
+                    on={notifications}
+                  />
+                </IconBtn>
+                <Switch
+                  toggle={showCanceledOrders}
+                  onClick={() => setShowCanceledOrders((prev) => !prev)}
                 />
-              </IconBtn>
-              <Switch
-                toggle={showCanceledOrders}
-                onClick={() => setShowCanceledOrders((prev) => !prev)}
-              />
-            </div>
-            <div className="grid gap-4">
-              {/* First column is for all the orders that are not printed aka new orders. */}
-              {orders.map((order) => {
-                if (order.canceled && showCanceledOrders === false) return;
-                if (order.printed === false) {
-                  // We want the first order in line that hasn't been printed yet and doesn't have remarks.
-                  const firstInLine = orders.find((order) => {
-                    // We also need to check if one of the items in the cart has remarks
-                    const itemsHasWesternRemarks = order.cart.some((item) =>
-                      /[a-zA-Z]/.test(item.remarks),
-                    );
-                    if (order.paymentMethod === "online" && !order.paid) return;
-                    if (order.remarks.trim()) return;
-                    if (order.printed) return;
-                    if (order.delivery) return;
-                    if (itemsHasWesternRemarks) return;
-                    if (order.canceled) return;
-                    return order;
-                  });
-                  return (
-                    <OrderCard
-                      printer={printer}
-                      firstInLine={firstInLine}
-                      key={order.id}
-                      order={order}
-                      // We use this to disable print if there is already an order printing.
-                      printerBusy={printJobs.length > 0}
-                      // We want to show a spinner if current order is printing.
-                      isPrinting={printJobs
-                        .map((job) => job.id)
-                        .includes(order.id)}
-                      lastSelectedOrder={lastSelectedOrder}
-                      setLastSelectedOrder={setLastSelectedOrder}
-                    />
-                  );
-                }
-              })}
-            </div>
-          </div>
-
-          {/* ***** END FIRST COLUMN ****** */}
-          {/* ***** START SECOND COLUMN ****** */}
-
-          <div className="col-span-12 md:col-span-6 xl:col-span-3 flex flex-col px-2">
-            <div className="mb-4 flex items-center justify-center gap-2 border-b">
-              <span className="text-xl font-medium">Afhaal • Keuken</span>
-              <IconBtn
-                onClick={() => {
-                  if (printJobs.length > 0) {
-                    return clearPrintJobs(printJobs);
-                  }
-                  setPrinter((prev) => !prev);
-                }}
-              >
-                <PrintIcon
-                  off={!printer}
-                  className={`${printJobs.length > 0 ? "animate-bounce" : ""} ${
-                    printer ? "" : "fill-main"
-                  }`}
-                />
-              </IconBtn>
-            </div>
-            <div className="grid gap-4">
-              {/* these are the orders that are in the kitchen. */}
-              {orders.map((order) => {
-                if (order.printed && !order.ready && !order.delivery)
-                  return (
-                    <OrderCard
-                      printer={printer}
-                      key={order.id}
-                      order={order}
-                      // We use this to disable print if there is already an order printing.
-                      printerBusy={printJobs.length > 0}
-                      // We want to show a spinner if current order is printing.
-                      isPrinting={printJobs
-                        .map((job) => job.id)
-                        .includes(order.id)}
-                      lastSelectedOrder={lastSelectedOrder}
-                      setLastSelectedOrder={setLastSelectedOrder}
-                    />
-                  );
-              })}
-            </div>
-          </div>
-
-          {/* ***** END SECOND COLUMN ****** */}
-          {/* ***** START THIRD COLUMN ****** */}
-
-          <div className="col-span-12 md:col-span-6 xl:col-span-3 flex flex-col px-2">
-            <div className="flex items-center gap-2 justify-center mb-4 border-b">
-              <span className="text-xl font-medium">Afhaal • Gereed</span>
-              <Switch
-                toggle={showCompletedTakeAway}
-                onClick={() => setShowCompletedTakeAway((prev) => !prev)}
-              />
-            </div>
-            <div className="grid gap-4">
-              {/* These are orders that are printed and ready for pickup. */}
-              {orders.map((order) => {
-                // If order is already completed and show order is false we return
-                if (order.completed && showCompletedTakeAway === false) return;
-                if (order.printed && order.ready && !order.delivery)
-                  return (
-                    <OrderCard
-                      key={order.id}
-                      printer={printer}
-                      order={order}
-                      // We use this to disable print if there is already an order printing.
-                      printerBusy={printJobs.length > 0}
-                      // We want to show a spinner if current order is printing.
-                      isPrinting={printJobs
-                        .map((job) => job.id)
-                        .includes(order.id)}
-                      lastSelectedOrder={lastSelectedOrder}
-                      setLastSelectedOrder={setLastSelectedOrder}
-                    />
-                  );
-              })}
-            </div>
-          </div>
-
-          {/* ***** END THIRD COLUMN ****** */}
-          {/* ***** START FOURTH COLUMN ****** */}
-
-          <div className="col-span-12 md:col-span-6 xl:col-span-3 flex flex-col px-2">
-            {orders.filter(
-              (order) => order.printed && !order.ready && order.delivery,
-            ).length > 0 && (
-              <>
-                <div className="mb-4 border-b flex justify-center items-center gap-2">
-                  <span className="text-xl font-medium">Bezorgen • Keuken</span>
-                </div>
-                <div className="grid gap-4 pb-2">
-                  {/* these are the orders that are in the kitchen. */}
+              </div>
+              <div className="grid gap-4">
+                {/* First column is for all the orders that are not printed aka new orders. */}
+                <AnimatePresence custom={visibleOrderIds}>
                   {orders.map((order) => {
-                    if (order.printed && !order.ready && order.delivery)
+                    if (order.canceled && showCanceledOrders === false) return;
+                    if (order.printed === false) {
+                      // We want the first order in line that hasn't been printed yet and doesn't have remarks.
+                      const firstInLine = orders.find((order) => {
+                        // We also need to check if one of the items in the cart has remarks
+                        const itemsHasWesternRemarks = order.cart.some((item) =>
+                          /[a-zA-Z]/.test(item.remarks),
+                        );
+                        if (order.paymentMethod === "online" && !order.paid)
+                          return;
+                        if (order.remarks.trim()) return;
+                        if (order.printed) return;
+                        if (order.delivery) return;
+                        if (itemsHasWesternRemarks) return;
+                        if (order.canceled) return;
+                        return order;
+                      });
                       return (
                         <OrderCard
+                          isNew={newOrderIds.has(order.id)}
+                          printer={printer}
+                          firstInLine={firstInLine}
+                          key={order.id}
+                          order={order}
+                          // We use this to disable print if there is already an order printing.
+                          printerBusy={printJobs.length > 0}
+                          // We want to show a spinner if current order is printing.
+                          isPrinting={printJobs
+                            .map((job) => job.id)
+                            .includes(order.id)}
+                          lastSelectedOrder={lastSelectedOrder}
+                          setLastSelectedOrder={setLastSelectedOrder}
+                        />
+                      );
+                    }
+                  })}
+                </AnimatePresence>
+              </div>
+            </div>
+
+            {/* ***** END FIRST COLUMN ****** */}
+            {/* ***** START SECOND COLUMN ****** */}
+
+            <div className="col-span-12 md:col-span-6 xl:col-span-3 flex flex-col px-2">
+              <div className="mb-4 flex items-center justify-center gap-2 border-b">
+                <span className="text-xl font-medium">Afhaal • Keuken</span>
+                <IconBtn
+                  onClick={() => {
+                    if (printJobs.length > 0) {
+                      return clearPrintJobs(printJobs);
+                    }
+                    setPrinter((prev) => !prev);
+                  }}
+                >
+                  <PrintIcon
+                    off={!printer}
+                    className={`${printJobs.length > 0 ? "animate-bounce" : ""} ${
+                      printer ? "" : "fill-main"
+                    }`}
+                  />
+                </IconBtn>
+              </div>
+              <div className="grid gap-4">
+                {/* these are the orders that are in the kitchen. */}
+                <AnimatePresence custom={visibleOrderIds}>
+                  {orders.map((order) => {
+                    if (order.printed && !order.ready && !order.delivery)
+                      return (
+                        <OrderCard
+                          isNew={newOrderIds.has(order.id)}
                           printer={printer}
                           key={order.id}
                           order={order}
@@ -354,49 +320,134 @@ const Dashboard = () => {
                         />
                       );
                   })}
-                </div>
-              </>
-            )}
+                </AnimatePresence>
+              </div>
+            </div>
 
-            <div className="mb-4 border-b flex justify-center items-center gap-2">
-              <span className="text-xl font-medium">Bezorgen</span>
-              <ToolTip
-                tip={`total tips: ${euro(totalTips)} ${
-                  totalTips > 0 ? "🥳" : "😭"
-                }`}
-                size="big"
-              />
-              <Switch
-                toggle={showCompletedDelivery}
-                onClick={() => setShowCompletedDelivery((prev) => !prev)}
-              />
+            {/* ***** END SECOND COLUMN ****** */}
+            {/* ***** START THIRD COLUMN ****** */}
+
+            <div className="col-span-12 md:col-span-6 xl:col-span-3 flex flex-col px-2">
+              <div className="flex items-center gap-2 justify-center mb-4 border-b">
+                <span className="text-xl font-medium">Afhaal • Gereed</span>
+                <Switch
+                  toggle={showCompletedTakeAway}
+                  onClick={() => setShowCompletedTakeAway((prev) => !prev)}
+                />
+              </div>
+              <div className="grid gap-4">
+                {/* These are orders that are printed and ready for pickup. */}
+                <AnimatePresence custom={visibleOrderIds}>
+                  {orders.map((order) => {
+                    // If order is already completed and show order is false we return
+                    if (order.completed && showCompletedTakeAway === false)
+                      return;
+                    if (order.printed && order.ready && !order.delivery)
+                      return (
+                        <OrderCard
+                          isNew={newOrderIds.has(order.id)}
+                          key={order.id}
+                          printer={printer}
+                          order={order}
+                          // We use this to disable print if there is already an order printing.
+                          printerBusy={printJobs.length > 0}
+                          // We want to show a spinner if current order is printing.
+                          isPrinting={printJobs
+                            .map((job) => job.id)
+                            .includes(order.id)}
+                          lastSelectedOrder={lastSelectedOrder}
+                          setLastSelectedOrder={setLastSelectedOrder}
+                        />
+                      );
+                  })}
+                </AnimatePresence>
+              </div>
             </div>
-            <div className="grid gap-4">
-              {/* These are orders that are on the way */}
-              {orders.map((order) => {
-                // If order is already completed and show order is false we return
-                if (order.completed && showCompletedDelivery === false) return;
-                if (order.printed && order.ready && order.delivery)
-                  return (
-                    <OrderCard
-                      key={order.id}
-                      printer={printer}
-                      order={order}
-                      // We use this to disable print if there is already an order printing.
-                      printerBusy={printJobs.length > 0}
-                      // We want to show a spinner if current order is printing.
-                      isPrinting={printJobs
-                        .map((job) => job.id)
-                        .includes(order.id)}
-                      lastSelectedOrder={lastSelectedOrder}
-                      setLastSelectedOrder={setLastSelectedOrder}
-                    />
-                  );
-              })}
+
+            {/* ***** END THIRD COLUMN ****** */}
+            {/* ***** START FOURTH COLUMN ****** */}
+
+            <div className="col-span-12 md:col-span-6 xl:col-span-3 flex flex-col px-2">
+              {orders.filter(
+                (order) => order.printed && !order.ready && order.delivery,
+              ).length > 0 && (
+                <>
+                  <div className="mb-4 border-b flex justify-center items-center gap-2">
+                    <span className="text-xl font-medium">
+                      Bezorgen • Keuken
+                    </span>
+                  </div>
+                  <div className="grid gap-4 pb-2">
+                    {/* these are the orders that are in the kitchen. */}
+                    <AnimatePresence custom={visibleOrderIds}>
+                      {orders.map((order) => {
+                        if (order.printed && !order.ready && order.delivery)
+                          return (
+                            <OrderCard
+                              isNew={newOrderIds.has(order.id)}
+                              printer={printer}
+                              key={order.id}
+                              order={order}
+                              // We use this to disable print if there is already an order printing.
+                              printerBusy={printJobs.length > 0}
+                              // We want to show a spinner if current order is printing.
+                              isPrinting={printJobs
+                                .map((job) => job.id)
+                                .includes(order.id)}
+                              lastSelectedOrder={lastSelectedOrder}
+                              setLastSelectedOrder={setLastSelectedOrder}
+                            />
+                          );
+                      })}
+                    </AnimatePresence>
+                  </div>
+                </>
+              )}
+
+              <div className="mb-4 border-b flex justify-center items-center gap-2">
+                <span className="text-xl font-medium">Bezorgen</span>
+                <ToolTip
+                  tip={`total tips: ${euro(totalTips)} ${
+                    totalTips > 0 ? "🥳" : "😭"
+                  }`}
+                  size="big"
+                />
+                <Switch
+                  toggle={showCompletedDelivery}
+                  onClick={() => setShowCompletedDelivery((prev) => !prev)}
+                />
+              </div>
+              <div className="grid gap-4">
+                {/* These are orders that are on the way */}
+                <AnimatePresence custom={visibleOrderIds}>
+                  {orders.map((order) => {
+                    // If order is already completed and show order is false we return
+                    if (order.completed && showCompletedDelivery === false)
+                      return;
+                    if (order.printed && order.ready && order.delivery)
+                      return (
+                        <OrderCard
+                          isNew={newOrderIds.has(order.id)}
+                          key={order.id}
+                          printer={printer}
+                          order={order}
+                          // We use this to disable print if there is already an order printing.
+                          printerBusy={printJobs.length > 0}
+                          // We want to show a spinner if current order is printing.
+                          isPrinting={printJobs
+                            .map((job) => job.id)
+                            .includes(order.id)}
+                          lastSelectedOrder={lastSelectedOrder}
+                          setLastSelectedOrder={setLastSelectedOrder}
+                        />
+                      );
+                  })}
+                </AnimatePresence>
+              </div>
             </div>
+            {/* ***** END FOURTH COLUMN ****** */}
           </div>
-          {/* ***** END FOURTH COLUMN ****** */}
-        </div>
+        </LayoutGroup>
       </div>
     </div>
   );
