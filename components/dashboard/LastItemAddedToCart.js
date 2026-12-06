@@ -32,14 +32,15 @@ const LastItemAddedToCart = () => {
   }, []);
 
   return (
-    <div className="fixed left-2 bottom-2 space-y-1 hidden xl:block">
+    // z-40: above the order cards (positioned/transformed by framer-motion), below modals (z-50).
+    <div className="fixed right-2 bottom-2 text-right z-40 space-y-1 hidden xl:block pointer-events-none">
       {logs
         .slice(0, 5)
         .reverse()
         .map((log) => (
           <p key={log.id} className="font-mono text-xs">
-            {formatFirestoreTimestampToTimeString(log.timeStamp)} {log.user}{" "}
-            added {log.item.nl}
+            {log.user} added {log.item.nl}{" "}
+            {formatFirestoreTimestampToTimeString(log.timeStamp)}
           </p>
         ))}
     </div>
