@@ -25,13 +25,17 @@ const Card = ({ item }) => {
         onClick={() => {
           setOpen((prev) => !prev);
         }}
-        className="p-3 text-left flex flex-col rounded-lg bg-white hover:shadow hover:scale-[1.04] red-focus-ring transition-all ease-in border cursor-pointer"
+        className="p-3 text-left flex flex-col rounded-lg bg-white border hover:border-main/40 hover:bg-main/5 red-focus-ring transition-colors ease-in cursor-pointer"
       >
-        <h3 className="font-medium capitalize">{item.name[t.locale]} </h3>
-        <span className="text-xs text-gray-500 block my-2 flex-grow line-clamp-2">
+        <span className="block font-medium capitalize">
+          {item.name[t.locale]}
+        </span>
+        <span className="block text-xs text-gray-500 my-2 flex-grow line-clamp-2">
           {item.description[t.locale]}
         </span>
-        <span className="font-medium">{euro(item.price)}</span>
+        <span className="font-medium whitespace-nowrap">
+          {euro(item.price)}
+        </span>
       </motion.button>
     </>
   );
