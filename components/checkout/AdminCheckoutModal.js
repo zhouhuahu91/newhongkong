@@ -5,6 +5,7 @@ import IconBtn from "@/components/IconBtn";
 import CloseIcon from "@/icons/CloseIcon";
 import CashIcon from "@/icons/CashIcon";
 import CreditCardIcon from "@/icons/CreditCardIcon";
+import CalculatorIcon from "@/icons/CalculatorIcon";
 import Cart from "@/components/cart/Cart";
 // Hook imports
 import { useCart } from "@/hooks/useCart";
@@ -15,6 +16,8 @@ import euro from "@/functions/euro";
 import getCurrentDate from "@/functions/getCurrentDate";
 import getCurrentTime from "@/functions/getDigitalTime";
 import getCurrentTimeInSeconds from "@/functions/getCurrentTimeInSeconds";
+// Animation imports
+import { motion } from "framer-motion";
 // Firebase imports
 import { db } from "@/firebase/firebase";
 import { addDoc, collection } from "firebase/firestore";
@@ -74,11 +77,12 @@ const AdminCheckoutModal = ({ open, setOpen }) => {
   const [name, setName] = useState("");
   const [remarks, setRemarks] = useState("");
   const [errors, setErrors] = useState({});
-  // Naam and Opmerkingen are hidden behind a link until needed.
-  const [showDetails, setShowDetails] = useState(false);
   // Cash the customer hands over, in cents. Only used to show the change;
   // it is not saved, except as `cashAmount` for a split payment.
   const [cash, setCash] = useState(0);
+  // The cash panel (received, change, numpad) is rarely needed, so it starts
+  // closed. Below md it is always shown under the cart.
+  const [showCash, setShowCash] = useState(false);
   const panelRef = useRef(null);
   const nameRef = useRef(null);
 
@@ -93,14 +97,16 @@ const AdminCheckoutModal = ({ open, setOpen }) => {
   useEffect(() => {
     if (open) {
       setCash(0);
-      setShowDetails(false);
+      setShowCash(false);
       setErrors({});
     }
   }, [open]);
 
-  const openDetails = () => {
-    setShowDetails(true);
-    setTimeout(() => nameRef.current?.focus(), 0);
+  // Closing the cash panel clears the amount, so a hidden amount never
+  // decides which pay button is the main one.
+  const toggleCash = () => {
+    if (showCash) setCash(0);
+    setShowCash((prev) => !prev);
   };
 
   const onSubmit = useCallback(
@@ -166,7 +172,7 @@ const AdminCheckoutModal = ({ open, setOpen }) => {
   const payLater = () => {
     if (name.trim().length === 0) {
       setErrors({ name: "Vul een naam in voor niet betaald" });
-      openDetails();
+      nameRef.current?.focus();
       return;
     }
     onSubmit(false, null);
@@ -178,8 +184,8 @@ const AdminCheckoutModal = ({ open, setOpen }) => {
     else setCash((prev) => addDigits(prev, key));
   };
 
-  // Keyboard: digits type the cash amount like a cash register (2000 = € 20,00),
-  // P = pinnen (the rest by pin when the cash is short), C = contant,
+  // Keyboard: digits type the cash amount like a cash register (2000 = € 20,00)
+  // and open the cash panel, K = open or close the cash panel, P = pinnen (the rest by pin when the cash is short), C = contant,
   // N = niet betaald, Enter = the orange main action. Inactive while typing a
   // name or remarks and while another modal (for example editing an item) is
   // open on top. It listens on window in the capture phase so it runs before
@@ -210,6 +216,7 @@ const AdminCheckoutModal = ({ open, setOpen }) => {
 
       if (/^[0-9]$/.test(e.key)) {
         handled();
+        setShowCash(true);
         pressPad(e.key);
         return;
       }
@@ -218,8 +225,13 @@ const AdminCheckoutModal = ({ open, setOpen }) => {
         pressPad("⌫");
         return;
       }
-      if (processing) return;
       const key = e.key.toLowerCase();
+      if (key === "k") {
+        handled();
+        toggleCash();
+        return;
+      }
+      if (processing) return;
       if (key === "p") {
         handled();
         if (short) paySplit();
@@ -262,40 +274,128 @@ const AdminCheckoutModal = ({ open, setOpen }) => {
     },
   ];
 
+  // Received, change, quick amounts and numpad.
+  const cashPanel = (
+    <>
+      {/* ********* CASH RECEIVED AND CHANGE (click to clear) ********* */}
+      <button
+        type="button"
+        title="Wissen"
+        onClick={() => setCash(0)}
+        className="border rounded-lg px-4 py-3 text-left tabular-nums focus:outline-none"
+      >
+        <div className="flex justify-between">
+          <span className="text-gray-500">Ontvangen</span>
+          <span className={cash > 0 ? "" : "text-gray-400"}>{euro(cash)}</span>
+        </div>
+        <div className="flex justify-between items-baseline mt-1 min-h-[2.5rem]">
+          {cash > 0 && (
+            <>
+              <span className="text-xl">{short ? "Tekort" : "Wisselgeld"}</span>
+              <span
+                className={`text-4xl font-semibold ${
+                  short ? "text-main" : "text-green-800"
+                }`}
+              >
+                {euro(Math.abs(change))}
+              </span>
+            </>
+          )}
+        </div>
+      </button>
+
+      {/* ********* QUICK AMOUNTS ********* */}
+      <div className="flex flex-wrap gap-2">
+        {[total, ...suggestedAmounts(total)].map((amount, i) => (
+          <Chip
+            key={amount}
+            selected={cash === amount && amount > 0}
+            onClick={() => setCash(amount)}
+          >
+            {i === 0 ? "Gepast" : euro(amount).replace(",00", "")}
+          </Chip>
+        ))}
+      </div>
+
+      {/* ********* NUMBER PAD ********* */}
+      <div className="grid grid-cols-3 gap-2">
+        {NUMPAD.map((key) => (
+          <button
+            key={key}
+            type="button"
+            onClick={() => pressPad(key)}
+            className="border rounded-md py-2 text-lg tabular-nums hover:bg-neutral-50 active:bg-neutral-100 focus:outline-none"
+          >
+            {key}
+          </button>
+        ))}
+      </div>
+    </>
+  );
+  const cashPanelClass =
+    "p-4 flex flex-col gap-3 bg-white md:flex-1 md:min-w-0 md:overflow-auto";
+
   return (
     <Modal
       toggle={open}
       close={() => setOpen(false)}
-      className="bg-white w-full max-w-5xl rounded-lg mx-2 overflow-hidden"
+      className={`w-full mx-2 transition-[max-width] duration-200 ease-out ${
+        showCash ? "max-w-6xl" : "max-w-6xl md:max-w-[36rem]"
+      }`}
     >
-      <div ref={panelRef}>
+      <div ref={panelRef} className="bg-white rounded-lg">
         <div className="flex p-4 justify-between items-center border-b shadow">
           <h1 className="font-semibold text-lg">Afrekenen</h1>
-          <IconBtn onClick={() => setOpen(false)}>
-            <CloseIcon />
-          </IconBtn>
+          <div className="flex items-center gap-3">
+            {/* ********* CASH PANEL TOGGLE (md and up) *********
+                The wrapper hides it: .button sets display after Tailwind's
+                utilities, so `hidden` on the button itself would lose. */}
+            <div className="hidden md:block">
+              <button
+                type="button"
+                onClick={toggleCash}
+                title={
+                  showCash ? "Rekenmachine sluiten" : "Rekenmachine openen"
+                }
+                aria-pressed={showCash}
+                className={`button gap-2 px-3 border ${
+                  showCash
+                    ? "border-main bg-main/10 text-main"
+                    : "hover:bg-gray-50"
+                }`}
+              >
+                <CalculatorIcon
+                  size="18"
+                  className={showCash ? "fill-main" : "fill-gray-700"}
+                />
+                Rekenmachine
+                <Key
+                  className={
+                    showCash
+                      ? "border-main/50 text-main"
+                      : "border-gray-300 text-gray-500"
+                  }
+                >
+                  K
+                </Key>
+              </button>
+            </div>
+            <IconBtn onClick={() => setOpen(false)}>
+              <CloseIcon />
+            </IconBtn>
+          </div>
         </div>
-        <div
-          style={{ maxHeight: "calc(100vh - 120px)" }}
-          className="overflow-auto bg-neutral-50 md:grid md:grid-cols-[2fr_3fr]"
-        >
-          {/* ********* ORDER ********* */}
-          <div className="py-4 md:border-r">
-            <Cart makeTotalBig />
-            {/* mx-4 lines these up with the cart lines above. */}
-            <div className="mx-4">
-              {!showDetails ? (
-                <div className="flex justify-end">
-                  <button
-                    type="button"
-                    onClick={openDetails}
-                    className="px-3 py-1 text-xs  font-medium rounded-md border border-gray-300 hover:bg-gray-100 red-focus-ring"
-                  >
-                    naam en opmerking
-                  </button>
-                </div>
-              ) : (
-                <>
+        <div>
+          <div
+            style={{ maxHeight: "calc(100vh - 120px)" }}
+            className="overflow-auto md:overflow-hidden rounded-b-lg bg-neutral-50 md:flex"
+          >
+            {/* ********* ORDER ********* */}
+            <div className="flex flex-col md:w-[36rem] md:shrink-0 md:min-h-0 md:border-r">
+              <div className="py-4 md:flex-1 md:min-h-0 md:overflow-auto">
+                <Cart makeTotalBig />
+                {/* mx-4 lines these up with the cart lines above. */}
+                <div className="mx-4">
                   <div>
                     <label htmlFor="name" className="text-gray-500 text-sm">
                       Naam
@@ -328,115 +428,69 @@ const AdminCheckoutModal = ({ open, setOpen }) => {
                       onChange={(e) => setRemarks(e.target.value)}
                     />
                   </div>
-                </>
-              )}
-            </div>
-          </div>
-          {/* ********* PAYMENT ********* */}
-          <div className="p-4 flex flex-col gap-3 bg-white">
-            {/* ********* CASH RECEIVED AND CHANGE (click to clear) ********* */}
-            <button
-              type="button"
-              title="Wissen"
-              onClick={() => setCash(0)}
-              className="border rounded-lg px-4 py-3 text-left tabular-nums focus:outline-none"
-            >
-              <div className="flex justify-between">
-                <span className="text-gray-500">Ontvangen</span>
-                <span className={cash > 0 ? "" : "text-gray-400"}>
-                  {euro(cash)}
-                </span>
+                </div>
               </div>
-              <div className="flex justify-between items-baseline mt-1 min-h-[2.5rem]">
-                {cash > 0 && (
-                  <>
-                    <span className="text-xl">
-                      {short ? "Tekort" : "Wisselgeld"}
-                    </span>
-                    <span
-                      className={`text-4xl font-semibold ${
-                        short ? "text-main" : "text-green-800"
-                      }`}
-                    >
-                      {euro(Math.abs(change))}
-                    </span>
-                  </>
-                )}
-              </div>
-            </button>
-
-            {/* ********* QUICK AMOUNTS ********* */}
-            <div className="flex flex-wrap gap-2">
-              {[total, ...suggestedAmounts(total)].map((amount, i) => (
-                <Chip
-                  key={amount}
-                  selected={cash === amount && amount > 0}
-                  onClick={() => setCash(amount)}
-                >
-                  {i === 0 ? "Gepast" : euro(amount).replace(",00", "")}
-                </Chip>
-              ))}
-            </div>
-
-            {/* ********* NUMBER PAD ********* */}
-            <div className="grid grid-cols-3 gap-2">
-              {NUMPAD.map((key) => (
-                <button
-                  key={key}
-                  type="button"
-                  onClick={() => pressPad(key)}
-                  className="border rounded-md py-2 text-lg tabular-nums hover:bg-neutral-50 active:bg-neutral-100 focus:outline-none"
-                >
-                  {key}
-                </button>
-              ))}
-            </div>
-
-            <div className="flex-1" />
-
-            {/* ********* PAY BUTTONS ********* */}
-            <div className="flex gap-2">
-              {payButtons.map(
-                ({ isPrimary, onClick, Icon, iconColor, label, key }) => (
+              {/* ********* PAY BUTTONS: always visible below the cart ********* */}
+              <div className="p-4 border-t bg-white">
+                {/* Fixed 3:2 columns, so the buttons keep their size when
+                    Pinnen becomes "Rest pinnen € …". */}
+                <div className="grid grid-cols-[minmax(0,3fr)_minmax(0,2fr)_auto] gap-2">
+                  {payButtons.map(
+                    ({ isPrimary, onClick, Icon, iconColor, label, key }) => (
+                      <button
+                        key={key}
+                        disabled={processing}
+                        onClick={onClick}
+                        type="button"
+                        className={`button gap-2 py-4 px-3 whitespace-nowrap overflow-hidden ${
+                          isPrimary ? "bg-main text-white" : "border"
+                        }`}
+                      >
+                        <Icon
+                          size="18"
+                          className={isPrimary ? "fill-white" : iconColor}
+                        />
+                        {label}
+                        <Key
+                          className={
+                            isPrimary
+                              ? "border-white/50 text-white"
+                              : "border-gray-300 text-gray-500"
+                          }
+                        >
+                          {isPrimary ? `${key} · ↵` : key}
+                        </Key>
+                      </button>
+                    ),
+                  )}
+                  {/* Niet betaald: kept small, full name on hover. */}
                   <button
-                    key={key}
                     disabled={processing}
-                    onClick={onClick}
+                    onClick={payLater}
                     type="button"
-                    className={`button flex-1 gap-2 py-4 px-3 whitespace-nowrap ${
-                      isPrimary ? "bg-main text-white" : "border"
-                    }`}
+                    title="Niet betaald"
+                    aria-label="Niet betaald"
+                    className="button border px-4 py-4 text-gray-600"
                   >
-                    <Icon
-                      size="18"
-                      className={isPrimary ? "fill-white" : iconColor}
-                    />
-                    {label}
-                    <Key
-                      className={
-                        isPrimary
-                          ? "border-white/50 text-white"
-                          : "border-gray-300 text-gray-500"
-                      }
-                    >
-                      {isPrimary ? `${key} · ↵` : key}
-                    </Key>
+                    NB
+                    <Key>N</Key>
                   </button>
-                ),
-              )}
-              {/* Niet betaald: kept small, full name on hover. */}
-              <button
-                disabled={processing}
-                onClick={payLater}
-                type="button"
-                title="Niet betaald"
-                aria-label="Niet betaald"
-                className="button border px-4 py-4 text-gray-600"
-              >
-                NB
-                <Key>N</Key>
-              </button>
+                </div>
+              </div>
             </div>
+            {/* ********* PAYMENT: always shown below md ********* */}
+            {showCash ? (
+              <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                transition={{ duration: 0.2 }}
+                className={cashPanelClass}
+              >
+                {cashPanel}
+              </motion.div>
+            ) : (
+              <div className={`${cashPanelClass} md:hidden`}>{cashPanel}</div>
+            )}
           </div>
         </div>
       </div>
