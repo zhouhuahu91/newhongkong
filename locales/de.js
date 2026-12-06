@@ -62,6 +62,7 @@ export default {
   choose_an_option: "Eine Option auswählen:",
   choose_two_options: "Zwei Optionen auswählen:",
   choose_three_options: "Drei Optionen auswählen:",
+  add_to_order: "Zur Bestellung hinzufügen",
   cancel: "Abbrechen",
   add_for: "Hinzufügen für",
   rather_pick_up: "Möchten Sie Ihre Bestellung lieber abholen?",

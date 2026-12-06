@@ -61,6 +61,7 @@ export default {
   choose_an_option: "Choose an option:",
   choose_two_options: "Choose two options:",
   choose_three_options: "Choose three options:",
+  add_to_order: "Add to order",
   cancel: "Cancel",
   add_for: "Add for",
   rather_pick_up: "Would you rather pick it up?",

@@ -61,6 +61,7 @@ export default {
   choose_an_option: "Kies een optie:",
   choose_two_options: "Kies twee opties:",
   choose_three_options: "Kies drie opties:",
+  add_to_order: "Toevoegen aan bestellijst",
   cancel: "Annuleren",
   add_for: "Toevoegen",
   rather_pick_up: "Wil je liever afhalen?",

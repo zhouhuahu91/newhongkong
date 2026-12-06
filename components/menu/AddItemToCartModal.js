@@ -9,10 +9,7 @@ import Modal from "@/components/Modal";
 import ItemModalContent from "../ItemModalContent";
 // Function imports
 import euro from "@/functions/euro";
-import { nanoid } from "nanoid";
-// Firebase imports
-import { db } from "@/firebase/firebase";
-import { addDoc, collection, serverTimestamp } from "firebase/firestore";
+import logItemToCart from "@/functions/logItemToCart";
 
 const NewItemModal = ({ item, open, setOpen }) => {
   // t is used to translate the text.
@@ -42,15 +39,6 @@ const NewItemModal = ({ item, open, setOpen }) => {
       setRemarks("");
     }
   }, [open]);
-
-  const getOrCreateUserId = () => {
-    let id = localStorage.getItem("anonId");
-    if (!id) {
-      id = nanoid(6); // or your preferred ID method
-      localStorage.setItem("anonId", id);
-    }
-    return id;
-  };
 
   // We need the total cost of the item + options & sides to show the user the price.
   const calcTotalItemPriceWithOptionsAndSides = () => {
@@ -122,29 +110,19 @@ const NewItemModal = ({ item, open, setOpen }) => {
       },
     });
 
-    if (!user?.admin) {
-      const guest = JSON.parse(localStorage.getItem("guest"));
-      const userName =
-        user?.name || guest?.name || `anon${getOrCreateUserId()}`;
+    let displayName = item.name;
 
-      let displayName = item.name;
+    if (item.optionIsMain) {
+      const options = selectedOptions
+        .map((id) => item.options.find((opt) => opt.id === id))
+        .filter(Boolean);
 
-      if (item.optionIsMain) {
-        const options = selectedOptions
-          .map((id) => item.options.find((opt) => opt.id === id))
-          .filter(Boolean);
-
-        if (options.length > 0) {
-          displayName = options[0].name;
-        }
+      if (options.length > 0) {
+        displayName = options[0].name;
       }
-
-      addDoc(collection(db, "logItemToCart"), {
-        item: displayName,
-        user: userName,
-        timeStamp: serverTimestamp(),
-      });
     }
+
+    logItemToCart(user, displayName);
     // We close the modal.
     setOpen(false);
   };
