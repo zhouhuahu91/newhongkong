@@ -13,6 +13,8 @@ import {
 //Hook imports
 import useI18n from "@/hooks/useI18n";
 import { useAuth } from "@/hooks/useAuth";
+// Function imports
+import editDistance from "@/functions/editDistance";
 //data for menu
 import { data as menuData, version } from "@/data/data";
 
@@ -160,14 +162,30 @@ const useMenuProvider = () => {
       .trim();
   };
 
-  // When function gets called we filter the data with matching the input
-  const filterData = () => {
-    // Every word of the query has to appear somewhere in the item, in any
-    // order: "bami goreng compleet" matches "nasi of bami goreng compleet".
-    const tokens = normalize(searchInput).split(" ").filter(Boolean);
-    const idQuery = searchInput.trim().toLowerCase();
-    // This is the temporary array that we use to filter the data.
-    const tempMenu = [];
+  // Exact: the token appears somewhere in the haystack.
+  const exactMatch = (token, haystack) => haystack.includes(token);
+
+  // Fuzzy: allow one typo (two for long words) against any word in the
+  // haystack, or against the start of a word for someone still typing.
+  // Short tokens must match exactly so "kip" doesn't match "kop".
+  const fuzzyMatch = (token, haystack) => {
+    if (haystack.includes(token)) return true;
+    if (token.length < 4) return false;
+    const maxDistance = token.length >= 8 ? 2 : 1;
+    return haystack.split(" ").some((word) => {
+      if (Math.abs(word.length - token.length) <= maxDistance) {
+        if (editDistance(token, word) <= maxDistance) return true;
+      }
+      return (
+        word.length > token.length &&
+        editDistance(token, word.slice(0, token.length)) <= maxDistance
+      );
+    });
+  };
+
+  // Filters the menu, keeping items where every token passes matchToken.
+  const searchMenu = (tokens, idQuery, matchToken) => {
+    const result = [];
 
     // We filter over the raw data and check every category and the items in that category.
     data.forEach((array) => {
@@ -188,14 +206,29 @@ const useMenuProvider = () => {
           normalize(item.name?.nl),
           categoryText,
         ].join(" ");
-        return tokens.every((token) => haystack.includes(token));
+        return tokens.every((token) => matchToken(token, haystack));
       });
       // If there is length to the filteredItems that means that are matches.
       // We push those matches to the filtered menu.
-      if (filteredItem.length) tempMenu.push({ ...array, items: filteredItem });
+      if (filteredItem.length) result.push({ ...array, items: filteredItem });
     });
 
-    setFilteredData(tempMenu);
+    return result;
+  };
+
+  // When function gets called we filter the data with matching the input
+  const filterData = () => {
+    // Every word of the query has to appear somewhere in the item, in any
+    // order: "bami goreng compleet" matches "nasi of bami goreng compleet".
+    const tokens = normalize(searchInput).split(" ").filter(Boolean);
+    const idQuery = searchInput.trim().toLowerCase();
+
+    let result = searchMenu(tokens, idQuery, exactMatch);
+    // Only when nothing matches exactly do we allow typos, so normal
+    // searches don't get extra noise.
+    if (!result.length) result = searchMenu(tokens, null, fuzzyMatch);
+
+    setFilteredData(result);
   };
 
   // We always reset the filtered data to the raw data.
