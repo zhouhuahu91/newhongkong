@@ -1,11 +1,12 @@
 {
   "compilerOptions": {
+    "ignoreDeprecations": "6.0",
     "baseUrl": ".",
     "paths": {
       "@/components/*": ["components/*"],
       "@/hooks/*": ["hooks/*"],
       "@/functions/*": ["functions/*"],
-      "@/locales/*": ["/locales/*"],
+      "@/locales/*": ["locales/*"],
       "@/firebase/*": ["firebase/*"],
       "@/icons/*": ["components/icons/*"],
       "@/data/*": ["data/*"],
