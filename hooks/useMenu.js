@@ -148,17 +148,24 @@ const useMenuProvider = () => {
 
   // ********* FUNCTION FOR SEARCH AND FILTER *********
 
-  // Simple function that check if the data is string.
-  // Makes it lowercase.
-  // And removes whitespaces.
-  const sanitize = (string) => {
-    if (typeof string !== "string") return string;
-    return string.toLowerCase().replace(/\s/g, "");
+  // Lowercases, strips accents, turns punctuation into spaces and collapses
+  // whitespace. Non-strings become "" so missing translations don't crash.
+  const normalize = (string) => {
+    if (typeof string !== "string") return "";
+    return string
+      .toLowerCase()
+      .normalize("NFD")
+      .replace(/[̀-ͯ]/g, "")
+      .replace(/[^a-z0-9一-鿿]+/g, " ")
+      .trim();
   };
 
   // When function gets called we filter the data with matching the input
   const filterData = () => {
-    const sanitizedInput = sanitize(searchInput);
+    // Every word of the query has to appear somewhere in the item, in any
+    // order: "bami goreng compleet" matches "nasi of bami goreng compleet".
+    const tokens = normalize(searchInput).split(" ").filter(Boolean);
+    const idQuery = searchInput.trim().toLowerCase();
     // This is the temporary array that we use to filter the data.
     const tempMenu = [];
 
@@ -168,19 +175,20 @@ const useMenuProvider = () => {
       if (!user?.admin && array.adminOnly) return;
 
       const { items, category } = array;
-      // If the category matches with the input we push the whole array.
-      if (sanitize(category[locale]?.includes(sanitizedInput))) {
-        return tempMenu.push(array);
-      }
+      const categoryText = normalize(category?.[locale]);
 
-      // If the category name doesn't match we check the ndividual items in the...
-      // category with .filter.
       const filteredItem = items.filter((item) => {
-        return (
-          sanitize(item.name[locale]).includes(sanitizedInput) ||
-          sanitize(item.description[locale]).includes(sanitizedInput) ||
-          item.id.includes(sanitizedInput)
-        );
+        // Staff search by item number, e.g. "68".
+        if (idQuery && item.id.toLowerCase().startsWith(idQuery)) return true;
+        if (!tokens.length) return false;
+        // Dutch name is always included: dish names like "bami" are Dutch.
+        const haystack = [
+          normalize(item.name?.[locale]),
+          normalize(item.description?.[locale]),
+          normalize(item.name?.nl),
+          categoryText,
+        ].join(" ");
+        return tokens.every((token) => haystack.includes(token));
       });
       // If there is length to the filteredItems that means that are matches.
       // We push those matches to the filtered menu.
