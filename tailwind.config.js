@@ -13,6 +13,7 @@ module.exports = {
       colors: {
         fb: "#3b5998",
         main: "#e76f51",
+        cream: "#fdf6ec",
       },
       keyframes: {
         // Slow sway for the logo in the home page background.

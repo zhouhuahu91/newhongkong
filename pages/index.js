@@ -146,7 +146,7 @@ const Home = () => {
         {/* This button pushes to the menu where users can order. */}
         <Reveal delay={1050} className="mt-5">
           <Link href="/menu">
-            <a className="flex items-center gap-3 rounded-full bg-[#fdf6ec] px-8 py-3 text-main shadow-lg shadow-black/10 transition-transform hover:scale-[1.04] focus:outline-none focus-visible:ring-4 focus-visible:ring-white/40">
+            <a className="flex items-center gap-3 rounded-full bg-cream px-8 py-3 text-main shadow-lg shadow-black/10 transition-transform hover:scale-[1.04] focus:outline-none focus-visible:ring-4 focus-visible:ring-white/40">
               <ForkAndSpoonIcon className="fill-main" />
               <span className="text-sm font-semibold uppercase tracking-[0.2em] text-main">
                 {/* When closed you can still browse the menu, but not order. */}

@@ -79,13 +79,7 @@ const Menu = () => {
                 </div>
                 <div className="grid gap-3 sm:grid-cols-2 md:grid-cols-1 lg:grid-cols-2">
                   {favoriteMenuItems.map((item) => {
-                    return (
-                      <Card
-                        item={item}
-                        key={item.id}
-                        setOpenDeliveryOrPickUp={setOpen}
-                      />
-                    );
+                    return <Card item={item} key={item.id} />;
                   })}
                 </div>
               </div>
@@ -128,8 +122,6 @@ const Menu = () => {
           </div>
           {/* This is the container where the desktopcart is. */}
           <div className="col-span-6 lg:col-span-5">
-            {/* This span is needed so that the desktop starts on the same height as the menu without title. */}
-            {/* <DesktopCart setOpen={setOpen} setDelivery={setDelivery} /> */}
             {isAdmin === true && <AdminCart />}
             {isAdmin !== true && (
               <DesktopCart setOpen={setOpen} setDelivery={setDelivery} />
