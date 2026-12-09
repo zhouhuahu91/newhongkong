@@ -23,7 +23,7 @@ const DesktopCart = ({ setOpen, setDelivery }) => {
   const {
     closed,
     storeFees,
-    storeInfo: { openForDelivery },
+    deliveryAvailable,
   } = useStoreInfo();
   // This is the cart price without store fees
   const subtotal = cartState.cart.reduce((x, y) => x + y.price, 0);
@@ -73,7 +73,7 @@ const DesktopCart = ({ setOpen, setDelivery }) => {
       {cartState.delivery !== "undecided" &&
         atMenu &&
         !empty &&
-        openForDelivery && (
+        deliveryAvailable && (
           <div className="mx-auto max-w-sm w-full px-2">
             <button
               onClick={() => {

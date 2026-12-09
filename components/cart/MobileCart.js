@@ -31,7 +31,7 @@ const MobileCart = ({ setDeliveryOrPickUpOpen, setDelivery }) => {
   const {
     storeFees,
     closed,
-    storeInfo: { openForDelivery },
+    deliveryAvailable,
   } = useStoreInfo();
   // This is the cart price without store fees
   const subtotal = cartState.cart.reduce((x, y) => x + y.price, 0);
@@ -86,7 +86,7 @@ const MobileCart = ({ setDeliveryOrPickUpOpen, setDelivery }) => {
         </div>
         <Cart />
         <div className="p-4 flex flex-col space-y-2">
-          {atMenu && openForDelivery && cartState.delivery !== "undecided" && (
+          {atMenu && deliveryAvailable && cartState.delivery !== "undecided" && (
             <div className="w-full px-1">
               <button
                 onClick={() => {

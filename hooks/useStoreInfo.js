@@ -95,6 +95,10 @@ const useStoreProvider = () => {
   const deliveryEndedWhileStoreOpen =
     currentTimeInSeconds > storeInfo.endTimeDelivery;
 
+  // True if customers can currently choose delivery.
+  const deliveryAvailable =
+    storeInfo.openForDelivery && !deliveryEndedWhileStoreOpen;
+
   const digitalClosingTime = getDigitalTime(storeInfo.closingTime);
   const digitalOpeningTime = getDigitalTime(storeInfo.openingTime);
   const digitalCurrentTime = getDigitalTime(currentTimeInSeconds);
@@ -139,7 +143,7 @@ const useStoreProvider = () => {
   // If we are not closed but we are closed for delivery and currently delivery is selected we need to revert it to "undecided".
   useEffect(() => {
     const deliveryShouldBeDisabled =
-      (!storeInfo.openForDelivery || deliveryEndedWhileStoreOpen) &&
+      !deliveryAvailable &&
       cartState.delivery === true &&
       !closed;
 
@@ -148,10 +152,9 @@ const useStoreProvider = () => {
     }
   }, [
     closed,
-    storeInfo.openForDelivery,
+    deliveryAvailable,
     cartState.delivery,
     dispatch,
-    deliveryEndedWhileStoreOpen,
   ]);
 
   // // Fetches the store settings from server.
@@ -194,6 +197,7 @@ const useStoreProvider = () => {
     remainingMinutes,
     closed,
     deliveryEndedWhileStoreOpen,
+    deliveryAvailable,
     liveMessage,
     digitalClosingTime,
     digitalOpeningTime,

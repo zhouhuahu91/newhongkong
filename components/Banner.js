@@ -12,6 +12,8 @@ import CloseIcon from "@/icons/CloseIcon";
 const Banner = () => {
   const [show, setShow] = useState(true);
   const [bannerMessage, setBannerMessage] = useState("");
+  // Which kind of message is shown. Used to re-show the banner when it changes.
+  const [bannerType, setBannerType] = useState("");
 
   const {
     openingSoon,
@@ -22,24 +24,32 @@ const Banner = () => {
     digitalOpeningTime,
     currentTimeInSeconds,
     liveMessage,
+    deliveryAvailable,
   } = useStoreInfo();
   const t = useI18n();
 
   useEffect(() => {
-    switch (true) {
-      case liveMessage.length > 0:
-        return setBannerMessage(liveMessage);
-      case openingSoon:
-        return setBannerMessage(t.store_open_soon(digitalOpeningTime));
-      case closingSoon:
-        return setBannerMessage(t.store_closing_soon(remainingMinutes));
-      case closed:
-        return setBannerMessage(
-          t.store_closed(digitalOpeningTime, digitalClosingTime)
-        );
-      default:
-        return setBannerMessage("");
-    }
+    const [type, message] = (() => {
+      switch (true) {
+        case liveMessage.length > 0:
+          return ["live", liveMessage];
+        case closed:
+          return [
+            "closed",
+            t.store_closed(digitalOpeningTime, digitalClosingTime),
+          ];
+        case closingSoon:
+          return ["closingSoon", t.store_closing_soon(remainingMinutes)];
+        case !deliveryAvailable:
+          return ["deliveryClosed", t.closed_for_delivery];
+        case openingSoon:
+          return ["openingSoon", t.store_open_soon(digitalOpeningTime)];
+        default:
+          return ["", ""];
+      }
+    })();
+    setBannerType(type);
+    setBannerMessage(message);
   }, [
     digitalOpeningTime,
     digitalClosingTime,
@@ -49,8 +59,15 @@ const Banner = () => {
     currentTimeInSeconds,
     remainingMinutes,
     liveMessage,
+    deliveryAvailable,
     t,
   ]);
+
+  // Show the banner again when the kind of message changes, even if it was dismissed.
+  // A live message counts as new whenever its text changes.
+  useEffect(() => {
+    setShow(true);
+  }, [bannerType, liveMessage]);
 
   return (
     <>

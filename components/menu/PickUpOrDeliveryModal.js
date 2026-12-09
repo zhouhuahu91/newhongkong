@@ -38,10 +38,7 @@ const PickUpOrDeliveryModal = ({ open, setOpen, delivery, setDelivery }) => {
   // We need the user to prefill the address if they have one.
   const { user } = useAuth();
   // We need store info to show customers that we are closed or just closed for delivery.
-  const {
-    closed,
-    storeInfo: { openForDelivery },
-  } = useStoreInfo();
+  const { deliveryAvailable } = useStoreInfo();
 
   const schema = yup.object().shape({
     postalcode: delivery
@@ -133,10 +130,10 @@ const PickUpOrDeliveryModal = ({ open, setOpen, delivery, setDelivery }) => {
   };
   // If user already selected delivery but we close for delivery we need to switch it back to false.
   useEffect(() => {
-    if (delivery === true && openForDelivery === false) {
+    if (delivery === true && !deliveryAvailable) {
       setDelivery(false);
     }
-  }, [openForDelivery]);
+  }, [deliveryAvailable]);
 
   // This useEffect fetches the address from an API if the postalcode and house number are valid.
   useEffect(() => {
@@ -212,7 +209,7 @@ const PickUpOrDeliveryModal = ({ open, setOpen, delivery, setDelivery }) => {
 
       <form onSubmit={handleSubmit(onSubmit)}>
         <div className="bg-neutral-50 p-4 border mb-4">
-          {!openForDelivery && (
+          {!deliveryAvailable && (
             <div className="bg-amber-50 p-2 border text-sm mb-4 flex items-center">
               <span className="w-6 mr-1">
                 <InfoIcon className="fill-main" />
@@ -240,12 +237,12 @@ const PickUpOrDeliveryModal = ({ open, setOpen, delivery, setDelivery }) => {
               {t.pick_up}
             </button>
             {/* This button sets delivery to true which means the order will be delivered. */}
-            {openForDelivery && (
+            {deliveryAvailable && (
               <button
                 onClick={() => setDelivery(true)}
                 type="button"
                 // We disable this button if we are closed for delivery.
-                disabled={!openForDelivery}
+                disabled={!deliveryAvailable}
                 className={`pick-up-deliver ${
                   delivery === true
                     ? "border-main selected text-main"
