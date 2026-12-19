@@ -145,9 +145,16 @@ const Dashboard = () => {
     // The first snapshot (page load or date change) should not animate every card in.
     let firstSnapshot = true;
     const unsubscribe = onSnapshot(q, (snapshot) => {
-      const data = snapshot.docs.map((doc) => {
-        return { ...doc.data(), id: doc.id };
-      });
+      // Skip malformed orders (e.g. an empty doc from a bad createorder request)
+      // so one bad doc can't crash the whole dashboard.
+      const data = snapshot.docs
+        .map((doc) => ({ ...doc.data(), id: doc.id }))
+        .filter((order) => {
+          const valid =
+            Array.isArray(order.cart) && typeof order.time === "string";
+          if (!valid) console.warn("Skipping malformed order", order.id);
+          return valid;
+        });
       // We seperate the orders in delivery and pick up.
       const deliveryOrders = data.filter((order) => order.delivery);
       const pickupOrders = data.filter((order) => !order.delivery);

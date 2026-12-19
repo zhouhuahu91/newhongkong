@@ -31,7 +31,34 @@ const createPaymentIntent = async (id, data) => {
 // TODO:
 // This function calculates the total amount again just in case user tries to manipulate the total.
 
+// Returns an error message if the body is not a real order, otherwise null.
+// We check this before writing, so an empty or bogus request can't create an order doc.
+const validateOrder = (data) => {
+  if (!data || typeof data !== "object") return "Missing order data.";
+  if (!["in_person", "online"].includes(data.paymentMethod))
+    return "Invalid payment method.";
+  if (!Array.isArray(data.cart) || data.cart.length === 0)
+    return "Cart is empty.";
+  if (typeof data.name !== "string" || !data.name.trim())
+    return "Missing name.";
+  if (typeof data.time !== "string" || !data.time) return "Missing time.";
+  if (typeof data.total !== "number") return "Missing total.";
+  if (data.delivery === true && (!data.address || typeof data.address !== "object"))
+    return "Missing address.";
+  return null;
+};
+
 const createorder = async (req, res) => {
+  if (req.method !== "POST") {
+    res.setHeader("Allow", "POST");
+    return res.status(405).json({ error: "Method not allowed." });
+  }
+
+  const error = validateOrder(req.body);
+  if (error) {
+    return res.status(400).json({ error });
+  }
+
   try {
     const data = req.body;
     // We create a new order in firestore this than will return the id it has...
