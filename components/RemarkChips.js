@@ -2,10 +2,12 @@
 import { useAuth } from "@/hooks/useAuth";
 import { useStoreInfo } from "@/hooks/useStoreInfo";
 // Function imports
-import toggleRemark, { hasRemark } from "@/functions/toggleRemark";
+import { hasRemark } from "@/functions/toggleRemark";
+import { suggestedFirst } from "@/functions/translateRemark";
 
-// Admins only: shows the key of each translation and puts the value in the remarks.
-const RemarkChips = ({ remarks, setRemarks }) => {
+// Admins only: shows the key of each translation and passes the value to onToggle.
+// suggestFor: optional text, translations that are mentioned in it are shown first.
+const RemarkChips = ({ remarks, onToggle, suggestFor }) => {
   const { user } = useAuth();
   const { remarkTranslations } = useStoreInfo();
 
@@ -13,7 +15,7 @@ const RemarkChips = ({ remarks, setRemarks }) => {
 
   return (
     <div className="flex flex-wrap gap-2 my-1">
-      {remarkTranslations.map(({ key, value }) => {
+      {suggestedFirst(remarkTranslations, suggestFor).map(({ key, value }) => {
         const selected = hasRemark(remarks, value);
         return (
           <button
@@ -21,7 +23,7 @@ const RemarkChips = ({ remarks, setRemarks }) => {
             type="button"
             title={value}
             aria-pressed={selected}
-            onClick={() => setRemarks((prev) => toggleRemark(prev, value))}
+            onClick={() => onToggle(value)}
             className={`text-sm px-3 py-1 rounded-full border red-focus-ring ${
               selected
                 ? "border-main bg-main/10 text-main"

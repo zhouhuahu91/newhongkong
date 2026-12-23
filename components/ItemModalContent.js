@@ -9,6 +9,8 @@ import PlusIcon from "@/icons/PlusIcon";
 import ToolTip from "@/components/ToolTip";
 import ItemOptionsComponent from "@/components/ItemOptionsComponent";
 import RemarkChips from "@/components/RemarkChips";
+// Function imports
+import toggleRemark from "@/functions/toggleRemark";
 // Hook imports
 import { useMenu } from "@/hooks/useMenu";
 
@@ -120,7 +122,12 @@ const ItemModalContent = ({
             <label htmlFor="itemRemarks" className={`text-sm text-red-400`}>
               {errors.remarks && t.remarks_max}
             </label>
-            <RemarkChips remarks={remarks} setRemarks={setRemarks} />
+            <RemarkChips
+              remarks={remarks}
+              onToggle={(value) =>
+                setRemarks((prev) => toggleRemark(prev, value))
+              }
+            />
           </div>
         </div>
         <div className="flex items-center justify-evenly relative h-8">
