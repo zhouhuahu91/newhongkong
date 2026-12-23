@@ -13,6 +13,7 @@ import Switch from "@/components/Switch";
 import BoltIcon from "@/icons/BoltIcon";
 import AddEmployeeRoll from "@/components/dashboard/AddEmployeeRoll";
 import DailyReportModal from "@/components/dashboard/DailyReportModal";
+import RemarkTranslationsModal from "@/components/dashboard/RemarkTranslationsModal";
 // Firebase imports
 import { db } from "@/firebase/firebase";
 import { doc, getDoc, updateDoc } from "firebase/firestore";
@@ -90,6 +91,7 @@ const StoreSettings = ({ date, printJobs, orders, plain }) => {
           <div className="flex items-center">
             <h2 className="text-lg font-normal mr-2">Store Settings</h2>
             <AddEmployeeRoll />
+            <RemarkTranslationsModal />
             <DailyReportModal
               date={date}
               printJobs={printJobs}

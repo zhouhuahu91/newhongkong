@@ -60,6 +60,8 @@ const useStoreProvider = () => {
   );
 
   const [liveMessage, setLiveMessage] = useState("");
+  // Chips that admins can use to fill in the remarks of a dish: [{ key, value }].
+  const [remarkTranslations, setRemarkTranslations] = useState([]);
   const URL = getURL();
 
   // These variables are just fixed and can't be changed by admin.
@@ -166,6 +168,7 @@ const useStoreProvider = () => {
         const data = snapshot.data();
         setStoreInfo({ ...data.openingHours[currentDay] });
         setLiveMessage(data.liveMessage);
+        setRemarkTranslations(data.remarkTranslations || []);
       }
     });
 
@@ -199,6 +202,7 @@ const useStoreProvider = () => {
     deliveryEndedWhileStoreOpen,
     deliveryAvailable,
     liveMessage,
+    remarkTranslations,
     digitalClosingTime,
     digitalOpeningTime,
     digitalCurrentTime,

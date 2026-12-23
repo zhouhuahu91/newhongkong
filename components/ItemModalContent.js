@@ -8,6 +8,7 @@ import MinusIcon from "@/icons/MinusIcon";
 import PlusIcon from "@/icons/PlusIcon";
 import ToolTip from "@/components/ToolTip";
 import ItemOptionsComponent from "@/components/ItemOptionsComponent";
+import RemarkChips from "@/components/RemarkChips";
 // Hook imports
 import { useMenu } from "@/hooks/useMenu";
 
@@ -119,6 +120,7 @@ const ItemModalContent = ({
             <label htmlFor="itemRemarks" className={`text-sm text-red-400`}>
               {errors.remarks && t.remarks_max}
             </label>
+            <RemarkChips remarks={remarks} setRemarks={setRemarks} />
           </div>
         </div>
         <div className="flex items-center justify-evenly relative h-8">
