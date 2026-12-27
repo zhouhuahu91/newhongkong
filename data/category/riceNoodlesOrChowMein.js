@@ -23,8 +23,8 @@ export default {
         de: "serviert mit Babi Pangang, kou lou kai, ein Hühnerspieß und scharfer Rindfleisch",
         zh: "",
       },
-      price: 2280,
-      dineInPrice: 2660,
+      price: 2390,
+      dineInPrice: 2790,
       qtyPlastic: 3,
       options: [
         {
@@ -65,8 +65,8 @@ export default {
         de: "Reisnudeln oder chow mein mit Hühnerfleisch",
         zh: "",
       },
-      price: 1520,
-      dineInPrice: 1830,
+      price: 1600,
+      dineInPrice: 1920,
       qtyPlastic: 1,
       options: [
         {
@@ -107,8 +107,8 @@ export default {
         de: "Reisnudeln oder chow mein mit Schweinefleisch",
         zh: "",
       },
-      price: 1520,
-      dineInPrice: 1830,
+      price: 1600,
+      dineInPrice: 1920,
       qtyPlastic: 1,
       options: [
         {
@@ -149,8 +149,8 @@ export default {
         de: "Reisnudeln oder chow mein mit Rindfleisch",
         zh: "",
       },
-      price: 1620,
-      dineInPrice: 1950,
+      price: 1700,
+      dineInPrice: 2050,
       qtyPlastic: 1,
       options: [
         {
@@ -191,8 +191,8 @@ export default {
         de: "Reisnudeln oder chow mein mit Schrimps",
         zh: "",
       },
-      price: 1830,
-      dineInPrice: 2190,
+      price: 1920,
+      dineInPrice: 2300,
       qtyPlastic: 1,
       options: [
         {
@@ -233,8 +233,8 @@ export default {
         de: "Reisnudeln oder chow mein mit Krabben-Sticks",
         zh: "",
       },
-      price: 1830,
-      dineInPrice: 2190,
+      price: 1920,
+      dineInPrice: 2300,
       qtyPlastic: 1,
       options: [
         {
@@ -275,8 +275,8 @@ export default {
         de: "Reisnudeln mit Hühnerfleisch, Schweinefleisch und Schrimps in Curry",
         zh: "",
       },
-      price: 1900,
-      dineInPrice: 2270,
+      price: 2000,
+      dineInPrice: 2380,
       qtyPlastic: 1,
       btw: btw.laag,
     },
@@ -294,8 +294,8 @@ export default {
         de: "chow mein mit cha siu",
         zh: "叉烧炒面",
       },
-      price: 1630,
-      dineInPrice: 1970,
+      price: 1710,
+      dineInPrice: 2070,
       qtyPlastic: 1,
       btw: btw.laag,
     },

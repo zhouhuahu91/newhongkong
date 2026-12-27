@@ -23,8 +23,8 @@ export default {
         de: "gebratener Reis oder Nudeln mit eiern, Schweinefleisch, Schinken und Lauch",
         zh: "",
       },
-      price: 790,
-      dineInPrice: 950,
+      price: 830,
+      dineInPrice: 1000,
       qtyPlastic: 1,
       options: [
         {
@@ -85,8 +85,8 @@ export default {
         de: "kleine gebratener Reis oder Nudeln mit eiern, Schweinefleisch, Schinken und Lauch",
         zh: "",
       },
-      price: 590,
-      dineInPrice: 420,
+      price: 620,
+      dineInPrice: 440,
       qtyPlastic: 1,
       options: [
         {
@@ -147,8 +147,8 @@ export default {
         de: "gebratener Reis oder Nudeln mit Hühnerspieß und scharfer Rindfleisch",
         zh: "",
       },
-      price: 1380,
-      dineInPrice: 1710,
+      price: 1450,
+      dineInPrice: 1800,
       qtyPlastic: 2,
       options: [
         {
@@ -189,8 +189,8 @@ export default {
         de: "gebratener Reis oder Nudeln mit einem Hähnchenspieß sowie einen Hähnchenschenkel in einer leicht scharfen Soße",
         zh: "",
       },
-      price: 1380,
-      dineInPrice: 1710,
+      price: 1450,
+      dineInPrice: 1800,
       qtyPlastic: 2,
       options: [
         {
@@ -231,8 +231,8 @@ export default {
         de: "gebratener Reis oder Nudeln mit 3 Hühnerspieße",
         zh: "",
       },
-      price: 1460,
-      dineInPrice: 1710,
+      price: 1530,
+      dineInPrice: 1800,
       qtyPlastic: 2,
       options: [
         {
@@ -274,8 +274,8 @@ export default {
         zh: "",
       },
 
-      price: 2050,
-      dineInPrice: 2390,
+      price: 2150,
+      dineInPrice: 2510,
       qtyPlastic: 2,
       options: [
         {
@@ -316,8 +316,8 @@ export default {
         de: "gebratener Reis oder Nudeln mit Hühnerfleisch und Gemüse",
         zh: "",
       },
-      price: 1460,
-      dineInPrice: 1710,
+      price: 1530,
+      dineInPrice: 1800,
       qtyPlastic: 2,
       options: [
         {
@@ -358,8 +358,8 @@ export default {
         de: "gebratener Reis oder Nudeln mit Schweinefleisch und Gemüse",
         zh: "",
       },
-      price: 1460,
-      dineInPrice: 1710,
+      price: 1530,
+      dineInPrice: 1800,
       qtyPlastic: 2,
       options: [
         {
@@ -400,8 +400,8 @@ export default {
         de: "gebratener Reis oder Nudeln mit Schrimps und Gemüse",
         zh: "",
       },
-      price: 1900,
-      dineInPrice: 2190,
+      price: 2000,
+      dineInPrice: 2300,
       qtyPlastic: 2,
       options: [
         {
@@ -442,8 +442,8 @@ export default {
         de: "gebratener Reis oder Nudeln mit Krabben-Sticks und Gemüse",
         zh: "",
       },
-      price: 1900,
-      dineInPrice: 2190,
+      price: 2000,
+      dineInPrice: 2300,
       qtyPlastic: 2,
       options: [
         {
@@ -484,8 +484,8 @@ export default {
         de: "gebratener Reis mit Hühnerfleisch, Schweinefleisch und Schrimps in Curry",
         zh: "",
       },
-      price: 1840,
-      dineInPrice: 2140,
+      price: 1930,
+      dineInPrice: 2250,
       qtyPlastic: 1,
       btw: btw.laag,
     },
