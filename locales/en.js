@@ -105,6 +105,13 @@ export default {
   home_open_until: (time) => `Open today until ${time}`,
   home_opens_at: (time) => `Open today from ${time} · order ahead`,
   home_closed: "Closed now",
+  home_delivery_stopped:
+    "We no longer deliver. Pick-up and dining in are still possible.",
+  // Shown at checkout
+  delivery_stopped_short: "We no longer deliver, pick-up only.",
+  // Shown in the banner
+  delivery_stopped:
+    "From 1 January 2027 we no longer deliver. With our small kitchen team we are focusing on pick-up and our restaurant. You are very welcome, thank you for understanding!",
   home_view_menu: "View menu",
 
   // Banner
