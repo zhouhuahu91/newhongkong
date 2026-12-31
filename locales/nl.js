@@ -105,6 +105,13 @@ export default {
   home_open_until: (time) => `Vandaag geopend tot ${time}`,
   home_opens_at: (time) => `Vandaag open vanaf ${time} · bestel alvast`,
   home_closed: "Nu gesloten",
+  home_delivery_stopped:
+    "Wij bezorgen niet meer. Afhalen en bij ons eten kan gewoon.",
+  // Shown at checkout
+  delivery_stopped_short: "Wij bezorgen niet meer, alleen afhalen.",
+  // Shown in the banner
+  delivery_stopped:
+    "Vanaf 1 januari 2027 bezorgen wij niet meer. Met ons kleine keukenteam richten we ons op afhalen en ons restaurant. U bent van harte welkom, bedankt voor uw begrip!",
   home_view_menu: "Bekijk menu",
 
   // Banner

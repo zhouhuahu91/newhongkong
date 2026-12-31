@@ -106,6 +106,13 @@ export default {
   home_open_until: (time) => `Heute geöffnet bis ${time}`,
   home_opens_at: (time) => `Heute ab ${time} geöffnet · jetzt vorbestellen`,
   home_closed: "Jetzt geschlossen",
+  home_delivery_stopped:
+    "Wir liefern nicht mehr. Abholen und bei uns essen ist weiterhin möglich.",
+  // Shown at checkout
+  delivery_stopped_short: "Wir liefern nicht mehr, nur Abholung.",
+  // Shown in the banner
+  delivery_stopped:
+    "Ab dem 1. Januar 2027 liefern wir nicht mehr. Mit unserem kleinen Küchenteam konzentrieren wir uns auf Abholung und unser Restaurant. Sie sind herzlich willkommen, vielen Dank für Ihr Verständnis!",
   home_view_menu: "Speisekarte ansehen",
 
   // Banner

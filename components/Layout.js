@@ -32,11 +32,11 @@ const Layout = ({ children }) => {
         {/* Description for google. */}
         <meta
           name="description"
-          content="Heerlijke Chinees & Indisch eten bij restaurant New Hong Kong in Noordwijkerhout. Eet in het restaurant, haal af of laat eten bezorgen. Ook catering is mogelijk."
+          content="Heerlijke Chinees & Indisch eten bij restaurant New Hong Kong in Noordwijkerhout. Eet in het restaurant of haal af. Ook catering is mogelijk."
         />
         <meta
           name="keywords"
-          content="eten, noordwijkerhout, afhaal, chinees, indish, restaurant, catering, bezorgen"
+          content="eten, noordwijkerhout, afhaal, chinees, indish, restaurant, catering"
         />
       </Head>
       <div

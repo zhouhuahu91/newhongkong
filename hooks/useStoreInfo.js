@@ -5,6 +5,7 @@ import getCurrentDate from "@/functions/getCurrentDate";
 import getCurrentTimeInSeconds from "@/functions/getCurrentTimeInSeconds";
 import getDigitalTime from "@/functions/getDigitalTime";
 import getURL from "@/functions/getURL";
+import isDeliveryNoticeActive from "@/functions/isDeliveryNoticeActive";
 import calculateDeliveryFees from "@/functions/calculateDeliveryFees";
 // Hook imports
 import { useCart } from "@/hooks/useCart";
@@ -60,6 +61,8 @@ const useStoreProvider = () => {
   );
 
   const [liveMessage, setLiveMessage] = useState("");
+  // True as long as we announce that we stopped delivering.
+  const [showDeliveryNotice, setShowDeliveryNotice] = useState(false);
   // Chips that admins can use to fill in the remarks of a dish: [{ key, value }].
   const [remarkTranslations, setRemarkTranslations] = useState([]);
   const URL = getURL();
@@ -93,13 +96,9 @@ const useStoreProvider = () => {
     currentTimeInSeconds < preorderTime ||
     !storeInfo.open;
 
-  // this is when delivery closes before closing time.
-  const deliveryEndedWhileStoreOpen =
-    currentTimeInSeconds > storeInfo.endTimeDelivery;
-
-  // True if customers can currently choose delivery.
-  const deliveryAvailable =
-    storeInfo.openForDelivery && !deliveryEndedWhileStoreOpen;
+  // We stopped delivering on 1 January 2027, whatever the store settings say.
+  // /api/createorder refuses delivery orders as well.
+  const deliveryAvailable = false;
 
   const digitalClosingTime = getDigitalTime(storeInfo.closingTime);
   const digitalOpeningTime = getDigitalTime(storeInfo.openingTime);
@@ -142,22 +141,17 @@ const useStoreProvider = () => {
     return () => clearInterval(fetchDatesInterval);
   }, []);
 
-  // If we are not closed but we are closed for delivery and currently delivery is selected we need to revert it to "undecided".
+  // A cart saved in localStorage can still be set to delivery, so we switch it to pick up.
   useEffect(() => {
-    const deliveryShouldBeDisabled =
-      !deliveryAvailable &&
-      cartState.delivery === true &&
-      !closed;
-
-    if (deliveryShouldBeDisabled) {
+    if (!deliveryAvailable && cartState.delivery !== false) {
       dispatch({ type: "SET_DELIVERY", payload: false });
     }
-  }, [
-    closed,
-    deliveryAvailable,
-    cartState.delivery,
-    dispatch,
-  ]);
+  }, [deliveryAvailable, cartState.delivery, dispatch]);
+
+  // Set in an effect, because the pages are prerendered with the date of the build.
+  useEffect(() => {
+    setShowDeliveryNotice(isDeliveryNoticeActive(currentDate));
+  }, [currentDate]);
 
   // // Fetches the store settings from server.
   // // We need new store info every day.
@@ -199,8 +193,8 @@ const useStoreProvider = () => {
     closingSoon,
     remainingMinutes,
     closed,
-    deliveryEndedWhileStoreOpen,
     deliveryAvailable,
+    showDeliveryNotice,
     liveMessage,
     remarkTranslations,
     digitalClosingTime,

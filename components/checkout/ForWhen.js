@@ -6,6 +6,7 @@ import Image from "next/image";
 import useI18n from "@/hooks/useI18n";
 import useTimePicker from "@/hooks/useTimePicker";
 import { useCart } from "@/hooks/useCart";
+import { useStoreInfo } from "@/hooks/useStoreInfo";
 // Component imports
 import StoreIcon from "@/icons/StoreIcon";
 import PedalBikeIcon from "@/icons/PedalBikeIcon";
@@ -18,6 +19,7 @@ const ForWhen = ({ register, errors, watch, setValue }) => {
   const {
     cartState: { delivery },
   } = useCart();
+  const { closed } = useStoreInfo();
   // Checks what the current selected option is.
   const selectedTime = watch("time");
   // Returns the available options.
@@ -125,7 +127,7 @@ const ForWhen = ({ register, errors, watch, setValue }) => {
               className="appearance-none cursor-pointer bg-transparent focus:outline-none absolute inset-0 h-full w-full text-white"
             >
               <option value="null">
-                {timeSlots.length ? t.select_time : t.closed_for_delivery}
+                {closed ? t.closed : t.select_time}
               </option>
               {timeSlots.map((slot) => {
                 return (

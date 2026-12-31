@@ -9,11 +9,27 @@ import IconBtn from "@/components/IconBtn";
 import InfoIcon from "@/icons/InfoIcon";
 import CloseIcon from "@/icons/CloseIcon";
 
+const BannerBar = ({ message, onClose }) => (
+  <div className="bg-amber-50 py-2 px-4 flex items-center justify-between space-x-2">
+    <div className="flex space-x-2 items-center">
+      <span className="w-6 h-6 shrink-0">
+        <InfoIcon className="fill-main" />
+      </span>
+      <span className="font-normal">{message}</span>
+    </div>
+    <IconBtn onClick={onClose}>
+      <CloseIcon />
+    </IconBtn>
+  </div>
+);
+
 const Banner = () => {
   const [show, setShow] = useState(true);
   const [bannerMessage, setBannerMessage] = useState("");
   // Which kind of message is shown. Used to re-show the banner when it changes.
   const [bannerType, setBannerType] = useState("");
+  // The delivery notice has its own bar, so it is also visible when we are closed.
+  const [showNotice, setShowNotice] = useState(true);
 
   const {
     openingSoon,
@@ -24,7 +40,7 @@ const Banner = () => {
     digitalOpeningTime,
     currentTimeInSeconds,
     liveMessage,
-    deliveryAvailable,
+    showDeliveryNotice,
   } = useStoreInfo();
   const t = useI18n();
 
@@ -40,8 +56,6 @@ const Banner = () => {
           ];
         case closingSoon:
           return ["closingSoon", t.store_closing_soon(remainingMinutes)];
-        case !deliveryAvailable:
-          return ["deliveryClosed", t.closed_for_delivery];
         case openingSoon:
           return ["openingSoon", t.store_open_soon(digitalOpeningTime)];
         default:
@@ -59,7 +73,6 @@ const Banner = () => {
     currentTimeInSeconds,
     remainingMinutes,
     liveMessage,
-    deliveryAvailable,
     t,
   ]);
 
@@ -72,17 +85,13 @@ const Banner = () => {
   return (
     <>
       {show && bannerMessage && (
-        <div className="bg-amber-50 py-2 px-4 flex items-center justify-between space-x-2">
-          <div className="flex space-x-2 items-center">
-            <span className="w-6 h-6">
-              <InfoIcon className="fill-main" />
-            </span>
-            <span className="font-normal">{bannerMessage}</span>
-          </div>
-          <IconBtn onClick={() => setShow(false)}>
-            <CloseIcon />
-          </IconBtn>
-        </div>
+        <BannerBar message={bannerMessage} onClose={() => setShow(false)} />
+      )}
+      {showNotice && showDeliveryNotice && (
+        <BannerBar
+          message={t.delivery_stopped}
+          onClose={() => setShowNotice(false)}
+        />
       )}
     </>
   );

@@ -40,6 +40,7 @@ const Home = () => {
     openingSoon,
     digitalOpeningTime,
     digitalClosingTime,
+    showDeliveryNotice,
   } = useStoreInfo();
 
   // The status line under the title, e.g. "Vandaag geopend tot 20:30".
@@ -127,7 +128,10 @@ const Home = () => {
         </div>
 
         {/* Opening status */}
-        <Reveal delay={900} className="mt-14 md:mt-16">
+        <Reveal
+          delay={900}
+          className="mt-14 md:mt-16 flex flex-col items-center"
+        >
           <div className="flex items-center gap-2">
             <span className="relative flex h-2 w-2">
               {!closed && (
@@ -141,6 +145,11 @@ const Home = () => {
             </span>
             <span className="text-sm text-white/90">{status}</span>
           </div>
+          {showDeliveryNotice && (
+            <p className="mt-2 max-w-xs text-center text-sm text-white/90">
+              {t.home_delivery_stopped}
+            </p>
+          )}
         </Reveal>
 
         {/* This button pushes to the menu where users can order. */}

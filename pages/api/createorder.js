@@ -43,8 +43,8 @@ const validateOrder = (data) => {
     return "Missing name.";
   if (typeof data.time !== "string" || !data.time) return "Missing time.";
   if (typeof data.total !== "number") return "Missing total.";
-  if (data.delivery === true && (!data.address || typeof data.address !== "object"))
-    return "Missing address.";
+  // We stopped delivering on 1 January 2027. An old version of the site can still send these.
+  if (data.delivery === true) return "Delivery is not available.";
   return null;
 };
 
