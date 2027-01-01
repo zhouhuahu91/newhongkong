@@ -62,7 +62,8 @@ import smallDishes from "./category/smallDishes";
 // version 0.0.44 updated removed all beef dishes.
 // version 0.0.45 restored beef dishes
 // version 0.0.46 new prices for 2027 (take away, restaurant, drinks and desserts)
-export const version = "0.0.46";
+// version 0.0.47 monthly menu: chicken curry instead of tippan chicken
+export const version = "0.0.47";
 
 export const data = [
   menus,
